@@ -21,7 +21,7 @@ Testi da incollare nelle schede di Chrome Web Store, Edge Add-ons, Firefox Add-o
 Trascrive sul tuo computer i vocali di WhatsApp Web; revisione e traduzione facoltative con la tua IA.
 ```
 
-### Descrizione (2411 caratteri)
+### Descrizione (2399 caratteri)
 
 ```
 WA Web Transcriber, Translator and Reviewer trascrive i messaggi vocali di WhatsApp Web direttamente sul tuo computer, con Whisper, e mostra il testo sotto ogni vocale. L'audio non lascia il computer.
@@ -34,7 +34,7 @@ TRASCRIZIONE SUL TUO COMPUTER
 • Chrome, Edge e Firefox aperti insieme condividono una sola coda: una trascrizione per volta, con la posizione di ogni vocale.
 
 REVISIONE E TRADUZIONE CON L'IA (FACOLTATIVA)
-• Collega un tuo account di IA: Claude, ChatGPT, Gemini, Grok, Mistral, DeepSeek, OpenRouter e altri, oppure Ollama o LM Studio sul tuo computer. Una guida passo passo ti aiuta a ottenere la chiave.
+• Collega un tuo account di IA: sono supportati una ventina di fornitori, sia servizi online sia modelli che girano sul tuo computer. Una guida passo passo ti aiuta a ottenere la chiave.
 • L'IA corregge le parole capite male (le vedi sottolineate) e traduce i vocali in un'altra lingua nella tua. Con l'interruttore Trascrizione | Revisione confronti i due testi.
 • Traduce anche i messaggi scritti che ricevi in un'altra lingua, sotto la bolla.
 • All'IA va solo il testo, mai l'audio, e solo verso l'account che colleghi tu. Le chiavi restano sul tuo computer, cifrate.
@@ -60,7 +60,7 @@ WA Web Transcriber, Translator and Reviewer non è affiliata a WhatsApp, a Meta 
 Transcribes WhatsApp Web voice messages on your computer, with optional review and translation by your AI.
 ```
 
-### Descrizione (2333 caratteri)
+### Descrizione (2319 caratteri)
 
 ```
 WA Web Transcriber, Translator and Reviewer transcribes WhatsApp Web voice messages right on your computer, with Whisper, and shows the text under each voice message. The audio never leaves your computer.
@@ -73,7 +73,7 @@ TRANSCRIPTION ON YOUR COMPUTER
 • Chrome, Edge and Firefox open together share a single queue: one transcription at a time, with each voice message's position.
 
 AI REVIEW AND TRANSLATION (OPTIONAL)
-• Connect your own AI account: Claude, ChatGPT, Gemini, Grok, Mistral, DeepSeek, OpenRouter and more, or Ollama or LM Studio on your computer. A step-by-step guide helps you get the key.
+• Connect your own AI account: around twenty providers are supported, both online services and models that run on your computer. A step-by-step guide helps you get the key.
 • The AI fixes misheard words (shown underlined) and translates voice messages in another language into yours. The Transcription | Review switch lets you compare the two texts.
 • It also translates text messages you receive in another language, under the bubble.
 • Only the text goes to the AI, never the audio, and only to the account you connect. Keys stay on your computer, encrypted.
