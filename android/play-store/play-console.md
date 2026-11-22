@@ -44,12 +44,15 @@ free Google Gemini or Groq key); Settings > Add an account shows a step-by-step 
   contenuti propri: mostra la trascrizione dei messaggi che l'utente riceve.
 - Gli utenti possono interagire o scambiarsi contenuti tramite l'app? **No**: l'app non invia messaggi e non
   mette in contatto utenti. È un'interpretazione: i messaggi arrivano da WhatsApp, l'app li legge soltanto.
+- Contenuto online? **Sì**: l'esempio della Console cita i contenuti generati dall'IA, come le traduzioni.
+  Risultato: Per tutti ovunque (ClassInd L, ESRB E, PEGI 3).
 - Condivide la posizione? **No**. Acquisti digitali? **No**. Browser o motore di ricerca? **No**.
 
 ## Pubblico di destinazione
 
-- Fasce d'età: **18 anni e oltre**. È una scelta: con fasce più giovani si applicano le norme per le famiglie,
-  incompatibili con la lettura delle notifiche e l'invio di testi a servizi di IA scelti dall'utente.
+- Fasce d'età: **18 o più**, l'unica. Con 13-15 o 16-17 la Console avvisa che in alcuni paesi quegli utenti
+  sono considerati bambini e che l'app deve allora rispettare le norme per le famiglie; con solo 18 o più
+  l'avviso non compare. L'opzione facoltativa per bloccare i minori identificati da Google resta spenta.
 - L'app attrae i bambini? **No**.
 
 ## App di notizie, governative, finanziarie, sanitarie
@@ -81,6 +84,8 @@ sviluppatore non li riceve; dichiararli è la scelta prudente:
 - I dati sono criptati in transito? **Sì** (dalla 1.4.1: solo HTTPS).
 - Gli utenti possono richiedere l'eliminazione dei dati? **Sì**: le voci si cancellano dalla lista, con
   *Cancella tutto* o disinstallando l'app; i testi presso il fornitore di IA seguono le regole del fornitore.
+  Come URL per l'eliminazione dei dati si usa l'informativa sulla privacy, che descrive questi passi.
+- Account: l'app non consente di creare account; nessun accesso con account esterni.
 - Tipo di dati: **Messaggi → Altri messaggi in-app**.
   - Raccolti: **Sì**. Condivisi: **Sì** (con il fornitore di IA scelto dall'utente). È un'interpretazione
     prudente: la condivisione decisa dall'utente potrebbe rientrare nell'eccezione per i trasferimenti avviati
