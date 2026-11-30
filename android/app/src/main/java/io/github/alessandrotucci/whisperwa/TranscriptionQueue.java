@@ -36,6 +36,11 @@ import java.util.concurrent.TimeUnit;
  * trascrizione, prima del vocale successivo, nello stesso ciclo e quindi sotto il servizio in
  * primo piano; le revisioni rimaste in attesa (rifatte dal menu o interrotte da un riavvio) si
  * fanno quando non restano trascrizioni.
+ *
+ * <p>Con l'opzione «Solo con il telefono in carica» e il telefono scollegato il ciclo trascrive
+ * solo i vocali chiesti dall'utente; gli altri restano in coda finché {@link Power} non lo
+ * riavvia al collegamento del caricatore. Il controllo si fa prima di ogni vocale: se il
+ * caricatore si stacca a metà, il vocale in corso finisce. Le revisioni non aspettano.
  */
 public final class TranscriptionQueue {
 
@@ -145,7 +150,7 @@ public final class TranscriptionQueue {
             cancelUnload();
             Db db = Db.get(app);
             while (true) {
-                Db.Note note = db.nextPending();
+                Db.Note note = nextToTranscribe(db);
                 Models.Model model = Models.selectedInstalled(app);
                 if (note != null && model == null) {
                     if (!modelMissingNotified) {
@@ -160,6 +165,8 @@ public final class TranscriptionQueue {
                 if (note != null) {
                     ensureService();
                     process(db, note, model);
+                    Db.Note after = db.byId(note.id);
+                    if (after == null || after.status != Db.PENDING) Prefs.removeUrgent(app, note.id);
                     continue;
                 }
                 Db.Note toReview = db.nextReviewPending();
@@ -179,7 +186,55 @@ public final class TranscriptionQueue {
         }
         // Una riga arrivata tra l'ultima lettura e draining = false resta in coda: ricontrolla.
         Db db = Db.get(app);
-        if ((Models.selectedInstalled(app) != null && db.nextPending() != null) || db.nextReviewPending() != null) kick();
+        pruneUrgent(db);
+        if ((Models.selectedInstalled(app) != null && nextToTranscribe(db) != null) || db.nextReviewPending() != null) {
+            kick();
+        } else if (db.nextPending() != null && Prefs.chargingOnly(app)) {
+            Power.scheduleJob(app);
+        } else {
+            Power.cancelJob(app);
+        }
+    }
+
+    /**
+     * Il prossimo vocale da trascrivere: il più vecchio in coda, oppure, se i vocali devono
+     * aspettare la ricarica, il più vecchio tra quelli chiesti dall'utente.
+     */
+    private Db.Note nextToTranscribe(Db db) {
+        if (!Power.waiting(app)) return db.nextPending();
+        return db.nextPendingAmong(Prefs.urgent(app));
+    }
+
+    /** Toglie dai vocali chiesti dall'utente quelli non più in coda (cancellati nel frattempo). */
+    private void pruneUrgent(Db db) {
+        java.util.Set<Long> urgent = Prefs.urgent(app);
+        if (urgent.isEmpty()) return;
+        urgent.removeAll(db.pendingIds());
+        for (long id : urgent) Prefs.removeUrgent(app, id);
+    }
+
+    /** Segna il vocale come chiesto dall'utente: parte anche fuori carica. Non avvia la coda. */
+    public void markUrgent(long noteId) {
+        if (noteId >= 0) Prefs.addUrgent(app, java.util.Collections.singleton(noteId));
+    }
+
+    /** «Trascrivi ora»: tutti i vocali in coda partono anche fuori carica. */
+    public void transcribeNow() {
+        Prefs.addUrgent(app, Db.get(app).pendingIds());
+        changed();
+        kick();
+    }
+
+    /**
+     * I vocali in coda che aspettano la ricarica (vuoto se non c'è niente da aspettare). Si legge
+     * una volta per aggiornamento della lista, non per riga.
+     */
+    public java.util.Set<Long> waitingIds() {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        if (!Power.waiting(app)) return ids;
+        ids.addAll(Db.get(app).pendingIds());
+        ids.removeAll(Prefs.urgent(app));
+        return ids;
     }
 
     private void process(Db db, Db.Note note, Models.Model model) {

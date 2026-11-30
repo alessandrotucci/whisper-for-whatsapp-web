@@ -4,6 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 /** Impostazioni dell'app in SharedPreferences. */
 public final class Prefs {
 
@@ -69,6 +74,43 @@ public final class Prefs {
 
     public static void setBackgroundThreads(Context context, int n) {
         sp(context).edit().putInt("threads_bg", n).apply();
+    }
+
+    /** Trascrivere solo con il telefono collegato al caricatore (vedi {@link Power}). */
+    public static boolean chargingOnly(Context context) {
+        return sp(context).getBoolean("charging_only", false);
+    }
+
+    public static void setChargingOnly(Context context, boolean on) {
+        sp(context).edit().putBoolean("charging_only", on).apply();
+    }
+
+    /**
+     * Vocali da trascrivere subito anche fuori carica, perché li ha chiesti l'utente (condivisione,
+     * Riprova, cambio di lingua, Trascrivi ora). Si salvano per non perderli se il processo muore.
+     */
+    public static synchronized Set<Long> urgent(Context context) {
+        Set<Long> ids = new HashSet<>();
+        for (String s : sp(context).getStringSet("urgent", Collections.emptySet())) {
+            try {
+                ids.add(Long.parseLong(s));
+            } catch (NumberFormatException ignored) {
+                // voce rovinata: si scarta
+            }
+        }
+        return ids;
+    }
+
+    public static synchronized void addUrgent(Context context, Collection<Long> ids) {
+        if (ids.isEmpty()) return;
+        Set<String> s = new HashSet<>(sp(context).getStringSet("urgent", Collections.emptySet()));
+        for (long id : ids) s.add(Long.toString(id));
+        sp(context).edit().putStringSet("urgent", s).apply();
+    }
+
+    public static synchronized void removeUrgent(Context context, long id) {
+        Set<String> s = new HashSet<>(sp(context).getStringSet("urgent", Collections.emptySet()));
+        if (s.remove(Long.toString(id))) sp(context).edit().putStringSet("urgent", s).apply();
     }
 
     /** Ultimo vocale fermato dal sistema tre volte: id della riga, mittente e ora. */

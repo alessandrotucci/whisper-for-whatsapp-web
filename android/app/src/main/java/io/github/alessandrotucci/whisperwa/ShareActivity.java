@@ -79,8 +79,11 @@ public final class ShareActivity extends Activity {
             copy.delete();
             return false;
         }
-        return Db.get(this).insertPending(null, null, null, "share:" + id, name, copy.getAbsolutePath(),
-                System.currentTimeMillis()) > 0;
+        long noteId = Db.get(this).insertPending(null, null, null, "share:" + id, name, copy.getAbsolutePath(),
+                System.currentTimeMillis());
+        // Un vocale condiviso lo chiede l'utente: parte subito anche fuori carica.
+        TranscriptionQueue.get(this).markUrgent(noteId);
+        return noteId > 0;
     }
 
     private String displayName(Uri uri) {

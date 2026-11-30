@@ -119,6 +119,7 @@ final class BackgroundWork {
         Db.Note note = noteId < 0 ? null : db.byId(noteId);
         if (note == null || note.status != Db.ERROR) return false;
         db.requeue(noteId);
+        TranscriptionQueue.get(c).markUrgent(noteId);
         TranscriptionQueue.get(c).kick();
         TranscriptionQueue.get(c).changed();
         return true;
