@@ -46,6 +46,12 @@ messaggi scritti si indica la lingua vera, e la traduzione si rifà; scegliendo 
 *Lavoro in background* delle Impostazioni, con lo stato dei permessi e i pulsanti per sistemarli.
 Sui telefoni OPPO, OnePlus e realme tieni bassi i thread in background (2).
 
+**Solo in carica (dalla 1.5.0).** Nelle Impostazioni, *Quando trascrivere → Solo con il telefono in
+carica* rimanda la trascrizione, la parte che consuma batteria, a quando colleghi il caricatore. I vocali
+vengono comunque riconosciuti e messi in coda appena arrivano, e i messaggi scritti si traducono subito.
+In cima alla lista *N vocali aspettano la ricarica* ha il pulsante *Trascrivi ora*; un vocale che
+condividi tu con **Trascrivi**, *Riprova* o il cambio di lingua parte subito anche fuori carica.
+
 Se un vocale non viene rilevato (chat silenziata, chat aperta mentre arriva), tienilo premuto in
 WhatsApp, *Condividi*, **Trascrivi**. Dal menu dell'app, *Cerca vocali nuovi* mette in coda quelli
 delle ultime 24 ore non ancora trascritti.
@@ -62,4 +68,6 @@ first allow restricted settings from App info, menu ⋮), a model, the voice not
 battery exemption. Optionally, connect one or more AI accounts in Settings to fix misheard words
 and translate messages in another language, both voice and written; keys stay on the phone. In
 the list, ▶ plays a voice message again and «Trascrizione | Revisione» switches between Whisper's
-text and the reviewed one.
+text and the reviewed one. Since 1.5.0, Settings > When to transcribe > «Only while the phone is
+charging» postpones transcription, the battery-heavy part, until the charger is plugged in; voice
+messages are still queued as they arrive, and «Transcribe now» or sharing one starts it right away.

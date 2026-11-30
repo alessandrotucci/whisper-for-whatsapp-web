@@ -15,7 +15,7 @@ della policy, lo dice.
 - Chiave di caricamento: `wa-transcriber-upload.p12`, alias `upload`, RSA 4096, impronta SHA-256
   `BC:FA:D0:36:B0:2F:F6:3A:DE:41:25:FC:28:5A:4F:81:A6:28:39:71:12:0E:96:85:1D:08:3C:CB:3E:0E:7F:54`.
   L'AAB firmato con questa chiave è l'artifact `aab` di ogni build del workflow `android`.
-- Codice versione: Play rifiuta un AAB con un `versionCode` già caricato. La 1.4.1 ha `versionCode=15`.
+- Codice versione: Play rifiuta un AAB con un `versionCode` già caricato. La 1.4.1 ha `versionCode=15`, la 1.5.0 `versionCode=16`.
 
 ## Norme sulla privacy
 
