@@ -76,6 +76,15 @@
 
     <string name="meta_work">transcribed in %1$d s</string>
     <string name="status_pending">Queued</string>
+    <string name="status_waiting_charge">Waiting for charging</string>
+    <string name="section_when">When to transcribe</string>
+    <string name="charging_only">Only while the phone is charging</string>
+    <string name="charging_only_note">Voice messages are detected and queued as soon as they arrive. Transcription, which uses the processor and battery heavily, starts when you plug in the charger. A voice message you share with «Transcribe» starts right away.</string>
+    <string name="transcribe_now">Transcribe now</string>
+    <plurals name="waiting_charge">
+        <item quantity="one">%d voice message is waiting for charging</item>
+        <item quantity="other">%d voice messages are waiting for charging</item>
+    </plurals>
     <string name="status_running">Transcribing…</string>
     <string name="status_error">Error: %1$s</string>
 

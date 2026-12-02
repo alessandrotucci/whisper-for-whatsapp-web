@@ -26,6 +26,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -100,6 +101,16 @@ public final class SettingsActivity extends Activity {
         language.setOnItemSelectedListener(new SimpleSelection(pos -> Prefs.setLanguage(this, LANGUAGES[pos])));
 
         ai = new AiSettings(this);
+
+        Switch chargingOnly = findViewById(R.id.charging_only);
+        chargingOnly.setChecked(Prefs.chargingOnly(this));
+        chargingOnly.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setChargingOnly(this, on);
+            TranscriptionQueue q = TranscriptionQueue.get(this);
+            q.changed();
+            // Spenta: i vocali in attesa partono subito.
+            if (!on) q.kick();
+        });
 
         Spinner threads = findViewById(R.id.threads);
         int cores = Runtime.getRuntime().availableProcessors();

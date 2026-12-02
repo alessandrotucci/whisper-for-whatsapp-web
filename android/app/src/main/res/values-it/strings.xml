@@ -72,6 +72,15 @@
 
     <string name="meta_work">trascritto in %1$d s</string>
     <string name="status_pending">In coda</string>
+    <string name="status_waiting_charge">In attesa della ricarica</string>
+    <string name="section_when">Quando trascrivere</string>
+    <string name="charging_only">Solo con il telefono in carica</string>
+    <string name="charging_only_note">I vocali vengono riconosciuti e messi in coda appena arrivano. La trascrizione, che usa a fondo il processore e la batteria, parte quando colleghi il caricatore. Un vocale che condividi tu con «Trascrivi» parte subito.</string>
+    <string name="transcribe_now">Trascrivi ora</string>
+    <plurals name="waiting_charge">
+        <item quantity="one">%d vocale aspetta la ricarica</item>
+        <item quantity="other">%d vocali aspettano la ricarica</item>
+    </plurals>
     <string name="status_running">Trascrizione in corso…</string>
     <string name="status_error">Errore: %1$s</string>
 

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Solo in carica: disegno</title>
+<style>
+:root { --bg:#f3f4f1; --ink:#1d1f1c; --muted:#5d6158; --card:#ffffff; --line:#d9dcd5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1b1c1a; --ink:#e7e9e4; --muted:#a3a79e; --card:#252723; --line:#3a3d37; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--ink);
+  font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { font-size:22px; margin:0 0 4px; }
+.lead { color:var(--muted); margin:0 0 24px; max-width:900px; }
+.row { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+figure { margin:0; }
+figcaption { font-size:13px; color:var(--muted); margin-top:8px; max-width:320px; }
+
+/* Telefono: tema scuro di sistema, come sull'OPPO di prova */
+.phone { width:320px; height:640px; border-radius:28px; background:#000; padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.25); }
+.screen { width:100%; height:100%; border-radius:20px; overflow:hidden; background:#121212; color:#e6e6e6;
+  font-family: Roboto, system-ui, sans-serif; font-size:13px; position:relative; }
+.status { height:22px; padding:4px 14px 0; font-size:11px; color:#cfcfcf; display:flex; justify-content:space-between; }
+.bar { height:46px; display:flex; align-items:center; padding:0 14px; font-size:17px; gap:14px; }
+.bar .dots { margin-left:auto; font-size:18px; color:#cfcfcf; }
+.content { padding:0 14px; }
+.section { color:#1DA462; font-size:13px; font-weight:600; margin:14px 0 2px; }
+.hint { color:#9a9a9a; font-size:12px; line-height:1.4; }
+.spinner { border-bottom:1px solid #3a3a3a; padding:8px 0 6px; display:flex; justify-content:space-between; }
+.spinner::after { content:"▾"; color:#9a9a9a; }
+.new { outline:2px dashed #E0A030; outline-offset:4px; border-radius:6px; }
+.switch { display:flex; align-items:center; gap:12px; padding:8px 0 4px; }
+.switch .label { flex:1; font-size:14px; }
+.toggle { width:36px; height:20px; border-radius:10px; background:#1DA462; position:relative; flex:none; }
+.toggle::after { content:""; position:absolute; top:2px; right:2px; width:16px; height:16px; border-radius:50%; background:#fff; }
+.toggle.off { background:#5d6158; }
+.toggle.off::after { right:auto; left:2px; background:#cfcfcf; }
+.chip { display:inline-block; font-size:11px; padding:1px 8px; border-radius:10px; border:1px solid #5D6158; color:#bbb; }
+
+/* Lista */
+.setup { background:#24402F; color:#d7f2e1; margin:6px 10px 8px; border-radius:10px; padding:10px 12px; display:flex; gap:10px; align-items:center; }
+.setup .t { flex:1; font-size:13px; line-height:1.35; }
+.btn { background:#1DA462; color:#06130b; font-weight:600; font-size:12px; padding:6px 10px; border-radius:16px; white-space:nowrap; }
+.item { padding:10px 14px; border-bottom:1px solid #262626; }
+.item .who { font-weight:600; font-size:14px; display:flex; justify-content:space-between; gap:8px; }
+.item .meta { color:#9a9a9a; font-size:11px; }
+.item .body { margin-top:4px; font-size:13px; line-height:1.4; }
+.wait { color:#E0A030; }
+.notif { margin:8px 10px; background:#2b2d2a; border-radius:14px; padding:10px 12px; }
+.notif .app { font-size:11px; color:#aaa; }
+.notif .ttl { font-size:13px; font-weight:600; margin-top:2px; }
+.prog { height:4px; background:#3a3a3a; border-radius:2px; margin-top:8px; }
+.prog i { display:block; height:100%; width:45%; background:#1DA462; border-radius:2px; }
+.shade { background:#1b1b1b; }
+
+/* Decisioni */
+.decisions { max-width:980px; margin-top:32px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+.decisions h2 { font-size:17px; margin:0 0 8px; }
+.decisions ol { margin:0; padding-left:20px; }
+.decisions li { margin:8px 0; }
+.tag { font-size:12px; font-weight:600; color:#1DA462; }
+.alt { color:var(--muted); font-size:14px; }
+</style></head>
+<body>
+<h1>Trascrivi solo in carica: disegno</h1>
+<p class="lead">Un'opzione nelle Impostazioni. Con l'opzione attiva l'app continua ad ascoltare le notifiche e a mettere in coda i vocali appena arrivano; rimanda solo la trascrizione con Whisper, cioè la parte che consuma, al momento in cui il telefono è collegato al caricatore. In giallo tratteggiato le parti nuove; nomi e testi della lista sono inventati.</p>
+
+<div class="row">
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>21:14</span><span>▾ ▴ 62%</span></div>
+      <div class="bar">←&nbsp; Impostazioni</div>
+      <div class="content">
+        <div class="section">Lingua</div>
+        <div class="spinner">Rilevamento automatico</div>
+
+        <div class="new">
+          <div class="section">Quando trascrivere</div>
+          <div class="switch"><span class="label">Solo con il telefono in carica</span><span class="toggle"></span></div>
+          <div class="hint">I vocali vengono riconosciuti e messi in coda appena arrivano. La trascrizione, che usa a fondo il processore e la batteria, parte quando colleghi il caricatore. Un vocale che condividi tu con «Trascrivi» parte subito.</div>
+        </div>
+
+        <div class="section">Thread</div>
+        <div class="hint">Core del processore usati con l'app sullo schermo. Di solito il valore più veloce è usarli tutti.</div>
+        <div class="spinner">8</div>
+        <div class="hint" style="padding-top:8px">Core usati in background. Alcuni telefoni (OPPO, OnePlus, realme) fermano un'app che tiene occupati tutti i core mentre usi il telefono: tienilo basso.</div>
+        <div class="spinner">2</div>
+        <div class="section">Lavoro in background</div>
+        <div class="hint">Usando il telefono, Android e il sistema del produttore possono fermare l'app a metà trascrizione. Servono questi permessi.</div>
+      </div>
+    </div></div>
+    <figcaption><b>1. Impostazioni.</b> Nuova sezione «Quando trascrivere» tra Lingua e Thread, con un interruttore spento di serie: chi non lo tocca non vede differenze.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>21:16</span><span>▾ ▴ 61%</span></div>
+      <div class="bar">WA Transcriber and Translator <span class="dots">⋮</span></div>
+      <div class="setup new"><span class="t">2 vocali aspettano la ricarica</span><span class="btn">Trascrivi ora</span></div>
+      <div class="item">
+        <div class="who"><span>Giulia Bianchi</span><span class="chip">italiano ▾</span></div>
+        <div class="meta">29 nov, 21:15 · WhatsApp · 00:42</div>
+        <div class="body wait new">In attesa della ricarica</div>
+      </div>
+      <div class="item">
+        <div class="who"><span>Calcetto del giovedì · Marco</span><span class="chip">italiano ▾</span></div>
+        <div class="meta">29 nov, 20:58 · WhatsApp · 00:07</div>
+        <div class="body wait new">In attesa della ricarica</div>
+      </div>
+      <div class="item">
+        <div class="who"><span>Luca Verdi</span><span class="chip">italiano ▾</span></div>
+        <div class="meta">29 nov, 18:02 · WhatsApp · 00:12 · trascritto in 41 s</div>
+        <div class="body">Ok, allora ci vediamo alle 19 davanti al cinema, porto io i biglietti.</div>
+      </div>
+    </div></div>
+    <figcaption><b>2. Lista, telefono scollegato.</b> I vocali nuovi restano in coda con la scritta «In attesa della ricarica» al posto di «In coda». In cima, nella stessa fascia dei promemoria di configurazione, il conteggio e il pulsante «Trascrivi ora», che li trascrive subito senza cambiare l'opzione.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="phone"><div class="screen shade">
+      <div class="status"><span>23:40</span><span>⚡ 63%</span></div>
+      <div class="notif">
+        <div class="app">⬇ WA Transcriber and Translator</div>
+        <div class="ttl">Trascrizione: Giulia Bianchi</div>
+        <div class="hint">2 vocali in coda</div>
+        <div class="prog"><i></i></div>
+      </div>
+      <div class="notif">
+        <div class="app">⬇ WA Transcriber and Translator · ora</div>
+        <div class="ttl">Calcetto del giovedì · Marco</div>
+        <div class="hint">Stasera porto io il pallone, ci vediamo alle 21.</div>
+      </div>
+    </div></div>
+    <figcaption><b>3. Caricatore collegato.</b> La coda parte da sola, con la stessa notifica di avanzamento e le stesse notifiche col testo di oggi. Se stacchi il caricatore a metà, il vocale in corso finisce e gli altri tornano ad aspettare.</figcaption>
+  </figure>
+</div>
+
+<div class="decisions">
+  <h2>Comportamento proposto (le scelte aperte sono tue)</h2>
+  <ol>
+    <li><b>Cosa si sospende:</b> solo la trascrizione con Whisper. Restano attivi l'ascolto delle notifiche e la messa in coda (servono anche a ricordare mittente e chat, che si leggono solo dalla notifica), la revisione con l'IA subito dopo ogni trascrizione e la traduzione dei messaggi scritti, che sono solo richieste di rete.</li>
+    <li><b>«In carica»</b> vuol dire collegato a un caricatore (rete, USB o wireless), anche con la batteria già al 100%.</li>
+    <li><b>Gesti espliciti partono subito:</b> Condividi → Trascrivi, «Riprova» e il cambio di lingua dal menu della voce, e «Trascrivi ora». <span class="alt">Alternativa: anche questi aspettano la ricarica.</span></li>
+    <li><b>Caricatore staccato durante una trascrizione:</b> il vocale in corso finisce, poi la coda si ferma. <span class="alt">Alternativa: interrompere subito e ripartire da capo alla ricarica successiva.</span></li>
+    <li><b>Nessuna notifica mentre i vocali aspettano:</b> WhatsApp ha già notificato il vocale; la lista mostra lo stato. <span class="alt">Alternativa: una notifica silenziosa «N vocali aspettano la ricarica».</span></li>
+  </ol>
+</div>
+</body></html>

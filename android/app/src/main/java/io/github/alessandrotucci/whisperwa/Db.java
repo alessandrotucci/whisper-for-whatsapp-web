@@ -321,6 +321,25 @@ public final class Db extends SQLiteOpenHelper {
         return l.isEmpty() ? null : l.get(0);
     }
 
+    /** Il vocale in coda da più tempo tra quelli con id in ids, oppure null. */
+    public Note nextPendingAmong(java.util.Collection<Long> ids) {
+        if (ids.isEmpty()) return null;
+        StringBuilder in = new StringBuilder();
+        for (long id : ids) in.append(in.length() == 0 ? "" : ",").append(id);
+        List<Note> l = query("status = " + PENDING + " AND id IN (" + in + ")", null, "received ASC, id ASC", "1");
+        return l.isEmpty() ? null : l.get(0);
+    }
+
+    /** Gli id dei vocali in coda. */
+    public List<Long> pendingIds() {
+        List<Long> ids = new java.util.ArrayList<>();
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT id FROM notes WHERE status = " + PENDING, null)) {
+            while (c.moveToNext()) ids.add(c.getLong(0));
+        }
+        return ids;
+    }
+
     public Note byId(long id) {
         List<Note> l = query("id = ?", new String[]{Long.toString(id)}, null, "1");
         return l.isEmpty() ? null : l.get(0);

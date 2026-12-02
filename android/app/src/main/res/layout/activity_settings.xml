@@ -205,6 +205,22 @@
 
         <TextView
             style="@style/SectionTitle"
+            android:text="@string/section_when" />
+
+        <Switch
+            android:id="@+id/charging_only"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="4dp"
+            android:text="@string/charging_only"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <TextView
+            style="@style/Hint"
+            android:text="@string/charging_only_note" />
+
+        <TextView
+            style="@style/SectionTitle"
             android:text="@string/section_threads" />
 
         <TextView

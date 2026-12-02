@@ -59,6 +59,7 @@ public final class App extends Application {
             public void onActivityDestroyed(Activity a) {
             }
         });
+        Power.register(this);
         TranscriptionQueue.get(this).resume();
         MessageTranslator.get(this).resume();
         new Thread(() -> SharedCopies.prune(this), "shared-copies").start();

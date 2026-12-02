@@ -61,7 +61,12 @@ public final class MainActivity extends Activity {
     private NoteAdapter adapter;
     private VoicePlayer player;
     private long highlight = -1;
-    private final Runnable refresher = this::refresh;
+    private final Runnable refresher = () -> {
+        refresh();
+        refreshSetup();
+    };
+    /** Vocali in coda che aspettano la ricarica, letti a ogni refresh. */
+    private java.util.Set<Long> waiting = java.util.Collections.emptySet();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,6 +111,8 @@ public final class MainActivity extends Activity {
 
     private void refresh() {
         List<Db.Note> notes = Db.get(this).recent(300);
+        waiting = TranscriptionQueue.get(this).waitingIds();
+        adapter.setWaiting(waiting);
         adapter.setNotes(notes);
         int pending = Db.get(this).countPending();
         status.setVisibility(pending > 0 ? View.VISIBLE : View.GONE);
@@ -154,6 +161,10 @@ public final class MainActivity extends Activity {
         }
         if (!Ui.batteryUnrestricted(this)) {
             addSetupRow(R.string.setup_battery, R.string.bg_open, () -> Ui.openAppDetails(this));
+        }
+        if (!waiting.isEmpty()) {
+            addSetupRow(getResources().getQuantityString(R.plurals.waiting_charge, waiting.size(), waiting.size()),
+                    R.string.transcribe_now, () -> TranscriptionQueue.get(this).transcribeNow());
         }
         long killed = BackgroundWork.recentKill(this);
         if (killed > 0) {
@@ -280,6 +291,7 @@ public final class MainActivity extends Activity {
                 return true;
             case MENU_RETRY:
                 Db.get(this).requeue(note.id);
+                TranscriptionQueue.get(this).markUrgent(note.id);
                 TranscriptionQueue.get(this).kick();
                 refresh();
                 return true;
@@ -346,6 +358,7 @@ public final class MainActivity extends Activity {
                     if (code.equals(current)) return;
                     if (!message) {
                         Db.get(this).requeueIn(note.id, code);
+                        TranscriptionQueue.get(this).markUrgent(note.id);
                         TranscriptionQueue.get(this).kick();
                     } else if (code.equals(target)) {
                         Db.get(this).delete(note.id);
@@ -413,6 +426,12 @@ public final class MainActivity extends Activity {
             });
         }
 
+        private java.util.Set<Long> waiting = java.util.Collections.emptySet();
+
+        void setWaiting(java.util.Set<Long> ids) {
+            waiting = ids;
+        }
+
         void setNotes(List<Db.Note> notes) {
             setNotifyOnChange(false);
             clear();
@@ -470,6 +489,10 @@ public final class MainActivity extends Activity {
             warn.setTextColor(c.getColor(R.color.warn));
             switch (n.status) {
                 case Db.PENDING:
+                    if (waiting.contains(n.id)) {
+                        body.setText(R.string.status_waiting_charge);
+                        break;
+                    }
                     body.setText(n.forcedLang != null
                             ? c.getString(R.string.status_pending_lang, languageName(n.forcedLang))
                             : c.getString(R.string.status_pending));
