@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lingua della chat e traduzione mentre scrivi: disegno</title>
+<style>
+:root { --bg:#f3f4f1; --ink:#1d1f1c; --muted:#5d6158; --card:#ffffff; --line:#d9dcd5; --new:#E0A030; }
+* { box-sizing:border-box; }
+body { margin:0; padding:24px 16px 48px; background:var(--bg); color:var(--ink);
+  font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { font-size:22px; margin:0 0 4px; }
+h2 { font-size:17px; margin:34px 0 6px; }
+.lead { color:var(--muted); margin:0 0 20px; max-width:980px; }
+.row { display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start; }
+figure { margin:0; }
+figcaption { font-size:13px; color:var(--muted); margin-top:8px; max-width:520px; }
+.new { outline:2px dashed var(--new); outline-offset:3px; border-radius:8px; }
+
+/* WhatsApp Web, tema chiaro */
+.wa { width:560px; border-radius:10px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.18);
+  font:14.2px/19px "Segoe UI", Helvetica, Arial, sans-serif; color:#111b21; background:#efeae2; position:relative; }
+.wa.small { width:520px; }
+.hdr { height:59px; background:#f0f2f5; display:flex; align-items:center; gap:12px; padding:0 16px; border-bottom:1px solid #e9edef; }
+.ava { width:40px; height:40px; border-radius:50%; background:#c9d1d6; flex:none; }
+.hname { font-size:16px; line-height:21px; }
+.hsub { font-size:13px; color:#667781; }
+.hicons { margin-left:auto; display:flex; gap:22px; color:#54656f; font-size:18px; align-items:center; }
+.chiplang { font-size:12.5px; color:#111b21; background:#fff; border:1px solid #d1d7db; border-radius:14px; padding:3px 10px; display:inline-flex; gap:5px; align-items:center; cursor:pointer; }
+.chiplang.auto { color:#667781; }
+.chiplang b { font-weight:600; }
+.pop { position:absolute; top:52px; right:72px; width:300px; background:#fff; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.22);
+  padding:12px 14px; font-size:13px; z-index:2; }
+.pop .t { font-weight:600; font-size:13.5px; margin-bottom:6px; }
+.pop .sel { border:1px solid #d1d7db; border-radius:6px; padding:5px 8px; display:flex; justify-content:space-between; }
+.pop .sel::after { content:"▾"; color:#667781; }
+.pop .chk { display:flex; gap:8px; margin-top:10px; align-items:flex-start; }
+.pop .box { width:16px; height:16px; border-radius:3px; background:#00a884; color:#fff; font-size:12px; line-height:16px; text-align:center; flex:none; margin-top:1px; }
+.pop .hint { color:#667781; font-size:12px; margin-top:8px; line-height:16px; }
+.msgs { padding:14px 60px 10px; display:flex; flex-direction:column; gap:2px; min-height:120px; }
+.b { max-width:78%; padding:6px 7px 8px 9px; border-radius:7.5px; box-shadow:0 1px .5px rgba(11,20,26,.13); position:relative; }
+.b .tm { float:right; font-size:11px; color:#667781; margin:6px 0 -4px 10px; }
+.in { background:#fff; align-self:flex-start; }
+.out { background:#d9fdd3; align-self:flex-end; }
+.voice { display:flex; align-items:center; gap:10px; width:280px; }
+.voice .play { color:#54656f; font-size:20px; }
+.voice .wave { flex:1; height:22px; background:repeating-linear-gradient(90deg,#8696a0 0 2px,transparent 2px 5px); opacity:.6; border-radius:2px; }
+/* riquadri dell'estensione, come content.css */
+.wwt { box-sizing:border-box; margin:3px 0 6px; padding:5px 9px 6px; border-radius:7.5px; border-left:3px solid #25d366;
+  background:rgba(128,128,128,.14); font-size:13.6px; line-height:19px; max-width:78%; }
+.wwt.tr { border-left-color:#53bdeb; }
+.wwt.r { align-self:flex-end; }
+.wwt.l { align-self:flex-start; }
+.wh { display:flex; align-items:center; gap:6px; min-height:24px; font-size:12px; opacity:.85; }
+.wl { border-bottom:1px dotted currentColor; padding:0 1px; }
+.wb { margin-left:auto; border:1px solid rgba(128,128,128,.45); border-radius:10px; padding:1px 8px; font-size:12px; }
+.wt { margin-top:3px; white-space:pre-wrap; }
+.spin { width:11px; height:11px; border:2px solid rgba(128,128,128,.35); border-top-color:#25d366; border-radius:50%; display:inline-block; }
+/* barra sopra la casella di scrittura */
+.foot { background:#f0f2f5; padding:0 0 8px; }
+.bar { margin:0 16px; padding:6px 10px 7px; background:#fff; border-left:3px solid #53bdeb; border-radius:8px 8px 0 0;
+  font-size:13.6px; line-height:19px; border-bottom:1px solid #e9edef; }
+.bar .bh { display:flex; gap:6px; align-items:center; font-size:12px; color:#54656f; }
+.bar .bh .grow { flex:1; }
+.bar .bt { margin-top:2px; white-space:pre-wrap; color:#111b21; }
+.bar .bt.stale { opacity:.5; }
+.bar .note { font-size:12px; color:#c2410c; margin-top:3px; }
+.bar .lnk { border:1px solid rgba(128,128,128,.45); border-radius:10px; padding:0 8px; font-size:12px; color:#111b21; white-space:nowrap; }
+.bar .x { font-size:14px; color:#667781; padding:0 2px; }
+.compose { display:flex; align-items:center; gap:12px; padding:8px 16px 0; }
+.compose .ic { color:#54656f; font-size:20px; }
+.input { flex:1; background:#fff; border-radius:8px; padding:9px 12px; min-height:42px; white-space:pre-wrap; }
+.input .ph { color:#667781; }
+.input .caret { border-right:2px solid #00a884; margin-left:1px; }
+.input .men { color:#027eb5; }
+.send { width:42px; height:42px; border-radius:50%; background:#00a884; color:#fff; display:flex; align-items:center; justify-content:center; font-size:17px; }
+.send.dim { background:#00a884; opacity:.55; }
+.kbd { font:12px Consolas, monospace; background:#eef0ec; border:1px solid #cfd3cb; border-bottom-width:2px; border-radius:4px; padding:0 5px; }
+
+/* Decisioni */
+.decisions { max-width:1100px; margin-top:32px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 22px; }
+.decisions h2 { margin-top:0; }
+.decisions ol { margin:0; padding-left:22px; }
+.decisions li { margin:10px 0; }
+.tag { font-size:12px; font-weight:600; color:#128c7e; }
+.alt { color:var(--muted); font-size:14px; }
+.warn { max-width:1100px; background:#fff7e6; border:1px solid #f0c36d; border-radius:10px; padding:10px 16px; margin:18px 0 0; }
+</style></head>
+<body>
+<h1>Lingua della chat e traduzione mentre scrivi: disegno</h1>
+<p class="lead">Due funzioni nuove dell'estensione su WhatsApp Web. <b>1.</b> Per ogni chat si può dire in che lingua arrivano i messaggi: Whisper trascrive i vocali in quella lingua e la traduzione dei messaggi scritti la usa invece di indovinarla; sul singolo messaggio resta il menu per cambiarla. <b>2.</b> Se la chat ha una lingua diversa dalla tua, mentre scrivi compare sopra la casella la traduzione in quella lingua, che si aggiorna quando smetti di battere; con Invio parte la traduzione. In giallo tratteggiato le parti nuove. Nomi, foto e testi sono inventati.</p>
+
+<h2>1. Dove si imposta la lingua della chat</h2>
+<div class="row">
+  <figure>
+    <div class="wa">
+      <div class="hdr">
+        <div class="ava"></div>
+        <div><div class="hname">Chat di prova</div><div class="hsub">online</div></div>
+        <div class="hicons"><span class="chiplang auto new">🌐 Lingua automatica ▾</span><span>🔍</span><span>⋮</span></div>
+      </div>
+      <div class="msgs" style="min-height:60px"></div>
+    </div>
+    <figcaption><b>A.</b> Chat senza lingua impostata: nell'intestazione della chat aperta un'etichetta grigia «🌐 Lingua automatica». Tutto funziona come oggi (lingua riconosciuta da Whisper e dal browser).</figcaption>
+  </figure>
+  <figure>
+    <div class="wa">
+      <div class="hdr">
+        <div class="ava"></div>
+        <div><div class="hname">Chat di prova</div><div class="hsub">online</div></div>
+        <div class="hicons"><span class="chiplang new">🌐 <b>Portoghese</b> ▾</span><span>🔍</span><span>⋮</span></div>
+      </div>
+      <div class="pop new">
+        <div class="t">Lingua di questa chat</div>
+        <div class="sel">Portoghese</div>
+        <div class="chk"><span class="box">✓</span><span>Traduci in portoghese quello che scrivo</span></div>
+        <div class="hint">I vocali si trascrivono in portoghese e i messaggi scritti si traducono dal portoghese all'italiano. Sul singolo messaggio puoi sempre scegliere un'altra lingua. «Lingua automatica» torna al riconoscimento da solo.</div>
+      </div>
+      <div class="msgs" style="min-height:230px"></div>
+    </div>
+    <figcaption><b>B.</b> Un clic sull'etichetta apre un piccolo pannello: menu delle lingue (lo stesso dei riquadri: comuni in testa, poi le altre) e la casella per la traduzione mentre scrivi, attiva in automatico quando scegli una lingua diversa dalla tua. La scelta si salva nel browser, per chat.</figcaption>
+  </figure>
+</div>
+
+<h2>2. Messaggi in arrivo con la lingua della chat</h2>
+<div class="row">
+  <figure>
+    <div class="wa">
+      <div class="hdr"><div class="ava"></div><div><div class="hname">Chat di prova</div><div class="hsub">online</div></div>
+        <div class="hicons"><span class="chiplang">🌐 <b>Portoghese</b> ▾</span><span>🔍</span><span>⋮</span></div></div>
+      <div class="msgs">
+        <div class="b in">Blz, chego às 8 🙂<span class="tm">09:41</span></div>
+        <div class="wwt tr l new"><div class="wh">🌐 <span>Traduzione ·</span><span class="wl">Portoghese (chat) ▾</span><span>→ it · Gemini</span><span class="wb">Copia</span></div><div class="wt">Ok, arrivo alle 8 🙂</div></div>
+        <div class="b in"><div class="voice"><span class="play">▶</span><span class="wave"></span><span style="font-size:11px;color:#667781">0:14</span></div></div>
+        <div class="wwt l new"><div class="wh">🎙 <span class="wl">Portoghese (chat) ▾</span><span>· 14 s · Whisper</span><span class="wb">Copia</span><span class="wb" style="margin-left:0">↻</span></div><div class="wt">Oi, só confirmando o horário de amanhã, beleza?</div>
+          <div style="margin-top:6px;padding-top:5px;border-top:1px solid rgba(128,128,128,.3)"><div style="font-size:12px;opacity:.75">Traduzione · it</div>Ciao, confermo solo l'orario di domani, va bene?</div></div>
+        <div class="b in">👍<span class="tm">09:43</span></div>
+      </div>
+    </div>
+    <figcaption><b>C.</b> Messaggi corti come «Blz, chego às 8» il browser spesso non li riconosce: con la lingua della chat vanno comunque all'IA come portoghesi. Il vocale è trascritto da Whisper già in portoghese. Il menu sul messaggio dice «(chat)» quando la lingua viene dall'impostazione della chat; sceglierne un'altra ritraduce o ritrascrive solo quel messaggio. Le sole emoji non si traducono.</figcaption>
+  </figure>
+</div>
+
+<h2>3. Traduzione mentre scrivi</h2>
+<div class="row">
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="grow">Portoghese · Gemini</span><span class="lnk">Invia l'originale</span><span class="x" title="Non tradurre questo messaggio">✕</span></div>
+          <div class="bt">Perfeito, então nos vemos amanhã às 8 na entrada principal.</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input">Perfetto, allora ci vediamo domani alle 8 all'ingresso principale.<span class="caret"></span></div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>D. Traduzione pronta.</b> Smetti di scrivere per circa 0,7 secondi e parte una richiesta all'IA; la barra mostra la traduzione. <span class="kbd">Invio</span> o il pulsante ➤ mettono la traduzione nella casella e la inviano. «Invia l'originale» (o <span class="kbd">Ctrl</span>+<span class="kbd">Invio</span>) manda il testo così com'è; ✕ spegne la traduzione per questo messaggio.</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="spin"></span><span class="grow">Portoghese · aggiorno…</span><span class="lnk">Invia l'originale</span><span class="x">✕</span></div>
+          <div class="bt stale">Perfeito, então nos vemos amanhã às 8 na entrada principal.</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input">Perfetto, allora ci vediamo domani alle 8 all'ingresso principale. Porto io i documenti<span class="caret"></span></div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>E. Mentre scrivi.</b> La traduzione vecchia resta visibile, sbiadita, con la rotellina. Una sola richiesta per volta: se intanto il testo cambia, la successiva parte quando arriva la risposta e sono passati 0,7 secondi dall'ultimo tasto. Testo uguale a uno già tradotto: nessuna richiesta.</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="spin"></span><span class="grow">Invio appena pronta la traduzione…</span><span class="lnk">Annulla</span><span class="lnk">Invia l'originale</span></div>
+          <div class="bt stale">Perfeito, então nos vemos amanhã às 8 na entrada principal.</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input">Perfetto, allora ci vediamo domani alle 8 all'ingresso principale. Porto io i documenti</div><div class="send dim">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>F. Invio prima che la traduzione sia pronta.</b> Il messaggio aspetta, fino a 10 secondi, la traduzione del testo attuale e poi parte da solo. <span class="kbd">Esc</span> o «Annulla» lo fermano e lasciano il testo nella casella; nel frattempo non si scrive.</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="grow">Portoghese</span><span class="lnk">Riprova</span><span class="lnk">Invia l'originale</span></div>
+          <div class="note">⚠ Traduzione non riuscita (Gemini: tempo scaduto). Il messaggio non è stato inviato.</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input">Perfetto, allora ci vediamo domani alle 8 all'ingresso principale. Porto io i documenti</div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>G. L'IA non risponde in tempo o dà errore.</b> L'originale <b>non</b> parte mai da solo: il testo resta nella casella con «Riprova» e «Invia l'originale». Un altro <span class="kbd">Invio</span> riprova.</figcaption>
+  </figure>
+</div>
+
+<h2>4. Casi particolari</h2>
+<div class="row">
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="grow">Portoghese · Gemini</span><span class="lnk">Invia l'originale</span><span class="x">✕</span></div>
+          <div class="bt">Combinado 👍
+Levo o bolo e as velas 🎂</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input">D'accordo 👍
+Porto io la torta e le candeline 🎂<span class="caret"></span></div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>H. Più righe ed emoji.</b> <span class="kbd">Maiusc</span>+<span class="kbd">Invio</span> va a capo come sempre e non invia; la traduzione tiene a capo ed emoji. Un messaggio di sole emoji, o già scritto in portoghese, non mostra la barra e parte così com'è.</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs" style="min-height:40px"></div>
+      <div class="foot">
+        <div class="bar new"><div class="bh">🌐 <span class="grow">Portoghese · Gemini</span><span class="lnk">Invia l'originale</span><span class="x">✕</span></div>
+          <div class="bt"><span class="men">@Ana</span> você pode trazer as cadeiras? E <span class="men">@Bruno</span> as mesas.</div></div>
+        <div class="compose"><span class="ic">😊</span><span class="ic">＋</span><div class="input"><span class="men">@Ana</span> puoi portare tu le sedie? E <span class="men">@Bruno</span> i tavoli.<span class="caret"></span></div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>I. Menzioni nei gruppi.</b> Le menzioni restano vere menzioni, con la notifica al contatto: all'IA vanno come segnaposto (⟦M1⟧, ⟦M2⟧) da lasciare al loro posto, e all'invio la casella si ricompone con il testo tradotto e le menzioni originali, spostate dove le ha messe la traduzione. Se la traduzione perde o duplica un segnaposto, il messaggio non parte da solo: «Riprova» o «Invia l'originale».</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs">
+        <div class="b in"><span style="color:#027eb5">https://maps.app.goo.gl/AbCdEf123</span><span class="tm">09:50</span></div>
+        <div class="b out" style="margin-top:6px"><span style="color:#027eb5">https://www.example.com/orari</span><span class="tm">09:51 ✓✓</span></div>
+      </div>
+      <div class="foot" style="padding-top:8px">
+        <div class="compose" style="padding-top:0"><span class="ic">😊</span><span class="ic">＋</span><div class="input"><span style="color:#027eb5">https://www.example.com/orari</span> 👍<span class="caret"></span></div><div class="send">➤</div></div>
+      </div>
+    </div>
+    <figcaption><b>K. Solo link.</b> Un messaggio che, tolti i link, non ha lettere (solo link, oppure link con emoji o numeri) non passa dal riconoscimento della lingua né dall'IA, né in arrivo (nessun riquadro e nessun 🌐) né in scrittura (nessuna barra, Invio lo manda com'è). In un messaggio con link e testo i link restano identici nella traduzione.</figcaption>
+  </figure>
+  <figure>
+    <div class="wa small">
+      <div class="msgs">
+        <div class="b out">Perfeito, então nos vemos amanhã às 8 na entrada principal.<span class="tm">09:45 ✓✓</span></div>
+        <div class="wwt tr r new"><div class="wh">✎ <span>Scritto da te</span></div><div class="wt">Perfetto, allora ci vediamo domani alle 8 all'ingresso principale.</div></div>
+      </div>
+      <div class="foot" style="padding-top:8px"><div class="compose" style="padding-top:0"><span class="ic">😊</span><span class="ic">＋</span><div class="input"><span class="ph">Scrivi un messaggio</span></div><div class="send">🎤</div></div></div>
+    </div>
+    <figcaption><b>J. Dopo l'invio.</b> Sotto il messaggio tradotto un riquadro sottile ricorda cosa avevi scritto tu (salvato solo nel browser, come le traduzioni). Ctrl+C su più messaggi lo copia sotto il messaggio, come le traduzioni.</figcaption>
+  </figure>
+</div>
+
+<div class="warn"><b>Componente locale.</b> Oggi il componente traduce solo verso <i>la tua</i> lingua (quella scelta nella sezione IA). La traduzione mentre scrivi deve tradurre verso la lingua della chat: serve una piccola aggiunta al componente (campo «lingua di arrivo» nella richiesta di traduzione e regola sui segnaposto delle menzioni), quindi una versione nuova del componente (1.9.0) insieme all'estensione. Con il componente 1.8.1 la parte 1 funziona; la barra della parte 3 dice «Serve il componente 1.9.0» invece di tradurre.</div>
+
+<div class="decisions">
+  <h2>Scelte da decidere</h2>
+  <ol>
+    <li><span class="tag">Dove si imposta</span> Etichetta «🌐 lingua» nell'intestazione della chat aperta, con pannello (A, B).
+      <div class="alt">In alternativa: nel popup dell'estensione («Chat aperta: …»), che però va aperto ogni volta e non mostra la lingua mentre leggi.</div></li>
+    <li><span class="tag">Vocali</span> Con la lingua della chat Whisper trascrive in quella lingua (oggi è come scegliere la lingua dal menu del vocale); un vocale in un'altra lingua si corregge dal menu sul vocale.
+      <div class="alt">In alternativa: la lingua della chat vale solo per i messaggi scritti e i vocali restano a riconoscimento automatico.</div></li>
+    <li><span class="tag">Messaggi scritti</span> Con la lingua della chat ogni messaggio in arrivo con lettere va all'IA come scritto in quella lingua (anche i corti che oggi il browser scarta), salvo quelli che il browser riconosce con sicurezza nella tua lingua. In modo «automatico» partono da soli, in modo «a richiesta» compare «Traduci». Se la lingua della chat è la tua, in quella chat non si offre nessuna traduzione (resta il 🌐 al passaggio del mouse).
+      <div class="alt">In alternativa: la lingua della chat si passa all'IA solo per i messaggi che il browser giudica stranieri (meno chiamate, ma i messaggi corti restano senza traduzione).</div></li>
+    <li><span class="tag">Anteprima</span> Barra sopra la casella con la traduzione, che si aggiorna 0,7 s dopo l'ultimo tasto, una richiesta per volta (D, E).
+      <div class="alt">Il ritardo si può fissare tra 0,5 e 0,8 s; più lungo = meno chiamate all'IA.</div></li>
+    <li><span class="tag">Annullare / mandare l'originale</span> «Invia l'originale» nella barra e <span class="kbd">Ctrl</span>+<span class="kbd">Invio</span>; ✕ spegne la traduzione per il messaggio in corso; la casella nel pannello (B) la spegne per la chat.
+      <div class="alt">In alternativa a Ctrl+Invio: Alt+Invio, oppure nessuna scorciatoia.</div></li>
+    <li><span class="tag">IA lenta all'invio</span> Si aspetta fino a 10 s la traduzione del testo attuale e poi parte (F); errore o tempo scaduto: niente invio, testo nella casella con Riprova / Invia l'originale (G). L'originale non parte mai senza un tuo comando.
+      <div class="alt">In alternativa: dopo il tempo scaduto parte l'ultima traduzione disponibile anche se di un testo un po' più vecchio (rischio di mandare una frase incompleta).</div></li>
+    <li><span class="tag">Maiusc+Invio e più righe</span> Maiusc+Invio va a capo come in WhatsApp; la traduzione mantiene a capo ed emoji (H).</li>
+    <li><span class="tag">Emoji, link e testo già in lingua</span> Messaggi senza lettere fuori dai link (solo link, sole emoji, numeri), in arrivo e in scrittura: niente riconoscimento della lingua e niente IA (K). Testo che il browser riconosce già nella lingua della chat: niente barra, si invia così com'è (anche l'IA, se riceve un testo già in quella lingua, lo lascia com'è).</li>
+    <li><span class="tag">Menzioni</span> Le menzioni si conservano: segnaposto verso l'IA e casella ricomposta con le menzioni originali; se la traduzione sbaglia i segnaposto non parte niente da solo (I).</li>
+    <li><span class="tag">Dopo l'invio</span> Riquadro sottile «✎ Scritto da te» con l'originale sotto i messaggi inviati tradotti (J).
+      <div class="alt">In alternativa: niente riquadro (l'originale non resta da nessuna parte).</div></li>
+    <li><span class="tag">Fuori da questo lavoro</span> Didascalie di foto e documenti, messaggi modificati dopo l'invio e la risposta rapida dalle notifiche non si traducono: solo la casella principale della chat.</li>
+  </ol>
+</div>
+</body></html>

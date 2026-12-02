@@ -55,7 +55,8 @@ Revisione e traduzione con l'IA (modulo ai_review; le chiavi non tornano mai al 
                                                      -> ai_oauth_url, poi ai_added | ai_error
   {"type": "review", "id": "...", "text": "...", "language": "pt", "hint": "...", "context": "..."}
                                                      -> review
-  {"type": "translate", "items": [{"id": "...", "text": "..."}], "hint": "...", "context": "..."}
+  {"type": "translate", "items": [{"id": "...", "text": "..."}], "hint": "...", "context": "...",
+   "target": "pt"|null}  (target: lingua di arrivo dei messaggi che l'utente sta scrivendo)
                                                      -> translate_result | ai_error
 
 Dopo una trascrizione, se c'è almeno un account e serve una revisione, il
@@ -112,7 +113,7 @@ import cuda_libs
 if os.name != "nt":
     import posix_support
 
-HOST_VERSION = "1.8.1"
+HOST_VERSION = "1.9.0"
 FROZEN = getattr(sys, "frozen", False)
 
 
@@ -1046,7 +1047,8 @@ class Host:
                 self.run_review(msg)
             elif kind == "translate":
                 items = [i for i in (msg.get("items") or []) if (i.get("text") or "").strip()]
-                res = ai_review.translate_texts(self.ai, items, msg.get("hint"), msg.get("context"))
+                target = (msg.get("target") or "").strip().lower()[:5] or None
+                res = ai_review.translate_texts(self.ai, items, msg.get("hint"), msg.get("context"), target=target)
                 self.log("traduzione di %d messaggi con %s %s in %d ms%s" % (
                     len(items), res["provider"], res["model"], res["ms"], failed_accounts(res["errors"])))
                 self.reply(msg, dict(res, type="translate_result"))
