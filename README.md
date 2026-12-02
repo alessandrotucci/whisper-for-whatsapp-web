@@ -183,7 +183,7 @@ in `extension/page.js` e in `placeBox` di `extension/content.js`.
 extension/   estensione MV3 (caricabile così com'è)
 host/        whisper_host.py, spec di PyInstaller, requisiti di build, install.ps1 per lo sviluppo
 installer/   script di Inno Setup; linux/ con install.sh e uninstall.sh
-tools/       generatori: icone, cataloghi delle traduzioni, pacchetti dell'estensione e tarball per Linux
+tools/       generatori: icone, cataloghi delle traduzioni, pacchetti dell'estensione e tarball per Linux; scarica_pacchetti.ps1
 .github/     build e release su tag v*
 ```
 
@@ -205,6 +205,12 @@ Build per Linux (su Linux, Python 3.12 con libpython condivisa, come `actions/se
 comandi di PyInstaller, poi `python tools/package_linux.py`, che scrive
 `build/installer/whisper-for-whatsapp-web-linux-x86_64.tar.gz`. La glibc della macchina di build è la
 minima richiesta: la release si costruisce su Ubuntu 22.04.
+
+Pacchetti finali fuori dal repository: `tools\scarica_pacchetti.ps1 -Tag v1.9.0 [-Installer]` oppure
+`-Tag android-v1.5.0` scarica da GitHub i pacchetti di una release (zip per gli store e per Firefox; APK e
+AAB per Google Play), li controlla e li mette in una sottocartella per versione della cartella indicata da
+`-Dest` o dalla variabile d'ambiente `WWT_PACCHETTI` (per esempio la cartella `build` del progetto su Drive).
+Le cartelle di lavoro delle build restano in `build\` nel repository.
 
 Prove dell'host senza browser: `whisper_host.exe --info`, `--selftest`, `--file vocale.ogg --lang pt`.
 
