@@ -10,6 +10,9 @@
 //    messaggi scritti che lo precedono se la revisione con l'IA usa il contesto;
 //  - segnalare i vocali nuovi appena arrivati;
 //  - restituire il testo dei messaggi scritti, su richiesta;
+//  - segnalare la chat aperta e i messaggi scritti appena inviati, marcare quelli inviati
+//    (data-wwt-out-text="1" e data-wwt-key);
+//  - leggere e riscrivere la casella di scrittura (editor Lexical) conservando le menzioni;
 //  - aggiungere al testo copiato le trascrizioni dei vocali e le traduzioni dei messaggi.
 //
 // Lo scambio con content.js passa da window.postMessage con il campo __wwt:
@@ -55,8 +58,129 @@
     return !!m && m.type === 'chat' && !!m.id && !m.id.fromMe && typeof m.body === 'string' && m.body.trim() !== '';
   }
 
+  function isOutgoingText(m) {
+    return !!m && m.type === 'chat' && !!m.id && !!m.id.fromMe;
+  }
+
   function activeChat() {
     return WA.Chat.getModelsArray().find((c) => c.active) || null;
+  }
+
+  const serialized = (wid) => (wid ? String(wid._serialized || wid) : '');
+
+  // Chat aperta: si segnala a content.js ogni volta che cambia.
+  let lastChatId = null;
+  function chatInfo() {
+    const chat = activeChat();
+    return chat ? { id: serialized(chat.id), title: chat.formattedTitle || '' } : { id: '', title: '' };
+  }
+  function checkActiveChat() {
+    const info = chatInfo();
+    if (info.id === lastChatId) return;
+    lastChatId = info.id;
+    window.postMessage({ __wwt: 'evt', type: 'chat', ...info }, location.origin);
+  }
+
+  // ---------- casella di scrittura ----------
+  //
+  // La casella è un editor Lexical, raggiungibile dall'elemento modificabile. Lo stato non
+  // si esporta in JSON (alcuni nodi di WhatsApp non lo prevedono): si legge e si riscrive con
+  // i metodi dei nodi dentro read() e update(). Ogni menzione diventa il segnaposto ⟦Mn⟧ e
+  // nella riscrittura torna il suo nodo originale, dove la traduzione ha messo il segnaposto.
+  // Paragrafi e a capo diventano "\n"; nella riscrittura gli a capo sono nodi linebreak.
+  const MENTION_RE = /⟦M(\d+)⟧/g;
+
+  function composerEditor() {
+    const el = document.querySelector('#main footer [contenteditable="true"][data-lexical-editor="true"]')
+      || document.querySelector('#main footer [contenteditable="true"]');
+    const editor = el && el.__lexicalEditor;
+    return editor ? { el, editor } : null;
+  }
+
+  const isMentionNode = (n) => /mention/i.test(n.getType());
+
+  // Visita i figli di root in ordine: onLeaf(node) per le foglie, "\n" tra un paragrafo e l'altro.
+  function visitComposer(root, onLeaf, onBreak) {
+    const walk = (node) => {
+      for (const n of node.getChildren()) {
+        if (!isMentionNode(n) && typeof n.getChildren === 'function') walk(n);
+        else onLeaf(n);
+      }
+    };
+    root.getChildren().forEach((p, i) => {
+      if (i) onBreak();
+      if (typeof p.getChildren === 'function') walk(p);
+      else onLeaf(p);
+    });
+  }
+
+  function readComposer() {
+    const c = composerEditor();
+    if (!c) return { ok: false };
+    const state = c.editor.getEditorState();
+    const names = [];
+    let text = '';
+    let plain = '';
+    state.read(() => {
+      visitComposer(state._nodeMap.get('root'), (n) => {
+        const content = n.getTextContent();
+        if (isMentionNode(n)) {
+          names.push(content || '@');
+          text += '⟦M' + names.length + '⟧';
+          plain += content;
+        } else {
+          text += content;
+          plain += content;
+        }
+      }, () => {
+        text += '\n';
+        plain += '\n';
+      });
+    });
+    return { ok: true, text, plain, mentions: names };
+  }
+
+  // Sostituisce il contenuto della casella con text, in cui i segnaposto ⟦Mn⟧ tornano le
+  // menzioni presenti nella casella, nello stesso ordine in cui readComposer le ha numerate.
+  function writeComposer(text) {
+    const c = composerEditor();
+    if (!c) throw new Error('E:composer_missing');
+    const { editor } = c;
+    let error = null;
+    editor.update(() => {
+      try {
+        const root = editor._pendingEditorState._nodeMap.get('root');
+        const mentions = [];
+        visitComposer(root, (n) => { if (isMentionNode(n)) mentions.push(n); }, () => {});
+        const TextNode = editor._nodes.get('text').klass;
+        const LineBreak = editor._nodes.get('linebreak').klass;
+        const nodes = [];
+        String(text).split('\n').forEach((line, i) => {
+          if (i) nodes.push(new LineBreak());
+          let last = 0;
+          let m;
+          MENTION_RE.lastIndex = 0;
+          while ((m = MENTION_RE.exec(line))) {
+            if (m.index > last) nodes.push(new TextNode(line.slice(last, m.index)));
+            const mention = mentions[Number(m[1]) - 1];
+            if (!mention) throw new Error('E:composer_mentions');
+            nodes.push(mention);
+            last = MENTION_RE.lastIndex;
+          }
+          if (last < line.length) nodes.push(new TextNode(line.slice(last)));
+        });
+        const paras = root.getChildren();
+        const first = paras[0];
+        first.clear();
+        paras.slice(1).forEach((p) => p.remove());
+        if (nodes.length) first.append(...nodes);
+        first.selectEnd();
+      } catch (e) {
+        error = e;
+      }
+    }, { discrete: true });
+    if (error) throw error;
+    return { ok: true };
   }
 
   // Indice id breve (quello in data-id) -> modello, ricostruito quando non trova un id.
@@ -111,6 +235,12 @@
         el.setAttribute('data-wwt-new', m.isNewMsg === true ? '1' : '0');
         el.setAttribute('data-wwt-voice', '0');
         el.setAttribute('data-wwt-text', '1');
+      } else if (isOutgoingText(m)) {
+        el.setAttribute('data-wwt-key', msgKey(m));
+        el.setAttribute('data-wwt-from-me', '1');
+        el.setAttribute('data-wwt-voice', '0');
+        el.setAttribute('data-wwt-text', '0');
+        el.setAttribute('data-wwt-out-text', '1');
       } else {
         el.setAttribute('data-wwt-voice', '0');
         el.setAttribute('data-wwt-text', '0');
@@ -235,6 +365,12 @@
         const items = chat.msgs.getModelsArray().filter(isIncomingText).map((m) => ({ key: msgKey(m), text: m.body }));
         return { items, title: chat.formattedTitle || '' };
       }
+      case 'activeChat':
+        return chatInfo();
+      case 'composerRead':
+        return readComposer();
+      case 'composerWrite':
+        return writeComposer(req.text);
       case 'ready':
         return { ready: true };
       default:
@@ -251,6 +387,10 @@
   });
 
   function onMsgAdded(m) {
+    if (isOutgoingText(m) && m.isNewMsg === true) {
+      window.postMessage({ __wwt: 'evt', type: 'sentText', key: msgKey(m), chat: serialized(m.id.remote) }, location.origin);
+      return;
+    }
     if (!isVoice(m)) return;
     const ageS = Date.now() / 1000 - (m.t || 0);
     if (m.isNewMsg !== true && ageS > NEW_MSG_WINDOW_S) return;
@@ -317,15 +457,20 @@
       if (copyable) {
         const trEl = row.querySelector('.wwt-trbox[data-state="done"] .wwt-final-tr');
         const tr = trEl && trEl.textContent.trim();
-        items.push({ voice: false, pre: copyable.getAttribute('data-pre-plain-text'), tr });
+        const origEl = row.querySelector('.wwt-origbox .wwt-final-orig');
+        const orig = origEl && origEl.textContent.trim();
+        items.push({ voice: false, pre: copyable.getAttribute('data-pre-plain-text'), tr, orig });
       }
     }
     return items;
   }
 
   const TRANSLATION_MARK = '    🌐 ';
-  // La traduzione va sotto il messaggio, rientrata anche sulle righe successive.
-  const trLine = (tr) => '\n' + TRANSLATION_MARK + tr.replace(/\n/g, '\n    ');
+  const ORIGINAL_MARK = '    ✎ ';
+  // La traduzione (o il testo scritto prima di tradurlo) va sotto il messaggio, rientrata
+  // anche sulle righe successive.
+  const trLine = (tr, mark = TRANSLATION_MARK) => '\n' + mark + tr.replace(/\n/g, '\n    ');
+  const extraLines = (it) => (it.tr ? trLine(it.tr) : '') + (it.orig ? trLine(it.orig, ORIGINAL_MARK) : '');
   const voiceLine = (it) => it.pre + VOICE_MARK + it.text + (it.tr ? trLine(it.tr) : '');
 
   // Ricompone il testo copiato da WhatsApp nell'ordine della chat: ogni messaggio scritto
@@ -356,7 +501,7 @@
     const lines = [];
     for (const it of items) {
       if (it.voice) lines.push(voiceLine(it));
-      else if (seg.has(it)) lines.push(seg.get(it) + (it.tr ? trLine(it.tr) : ''));
+      else if (seg.has(it)) lines.push(seg.get(it) + extraLines(it));
     }
     return s.slice(0, pos.get(found[0])) + lines.join('\n') + (/\n$/.test(s) ? '\n' : '');
   }
@@ -370,7 +515,7 @@
     // Una selezione dentro un solo riquadro di trascrizione resta una copia normale.
     if (anchorEl && anchorEl.closest('.wwt-box')) return null;
     const items = selectedItems(range);
-    return items.some((it) => it.voice || it.tr) ? items : null;
+    return items.some((it) => it.voice || it.tr || it.orig) ? items : null;
   }
 
   const wrapped = new WeakSet();
@@ -413,6 +558,7 @@
       requestAnimationFrame(() => {
         scheduled = false;
         try { tagElements(); } catch (_) { /* il prossimo giro riprova */ }
+        try { checkActiveChat(); } catch (_) { /* il prossimo giro riprova */ }
       });
     };
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });

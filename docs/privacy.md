@@ -18,12 +18,14 @@ fornitore che hai scelto.
   al componente locale installato sul tuo computer, che lo trascrive con il modello Whisper. L'audio
   non lascia il computer.
 - *Trascrizioni, traduzioni, impostazioni.* Restano nella memoria dell'estensione nel tuo browser e
-  si cancellano con "Cancella le trascrizioni salvate" o disinstallando l'estensione.
+  si cancellano con "Cancella le trascrizioni salvate" o disinstallando l'estensione. Lo stesso vale
+  per la lingua scelta per ogni chat e per il testo che avevi scritto prima di mandarlo tradotto.
 - *Account di IA (facoltativi).* Se colleghi un account (per esempio Claude, ChatGPT, Gemini), la
   chiave resta sul tuo computer: su Windows cifrata con il tuo account, su Linux nel portachiavi del
   sistema o, se manca, in un file leggibile solo dal tuo utente. Per la revisione e la
   traduzione il componente manda al fornitore scelto: il testo trascritto o il messaggio scritto da
-  tradurre, la lingua, i nomi e termini che hai scritto nelle impostazioni e, solo se attivi
+  tradurre (anche quello che stai scrivendo, mentre lo scrivi, nelle chat con una lingua impostata e
+  la traduzione di quello che scrivi attiva), la lingua, i nomi e termini che hai scritto nelle impostazioni e, solo se attivi
   l'opzione "contesto", gli ultimi messaggi scritti della chat. Quei dati li tratta il fornitore,
   sotto il tuo account e secondo le sue condizioni; lo sviluppatore non li vede. Con Ollama o
   LM Studio il testo resta sul tuo computer o nella tua rete.
@@ -59,11 +61,14 @@ an artificial intelligence account yourself does message text go to the provider
   hands it to the local component installed on your computer, which transcribes it with the Whisper
   model. The audio never leaves your computer.
 - *Transcriptions, translations, settings.* They stay in the extension storage in your browser and
-  are deleted with "Clear saved transcriptions" or by uninstalling the extension.
+  are deleted with "Clear saved transcriptions" or by uninstalling the extension. The same goes for
+  the language chosen for each chat and for the text you wrote before sending it translated.
 - *AI accounts (optional).* If you connect an account (for example Claude, ChatGPT, Gemini), its key
   stays on your computer: on Windows encrypted with your account, on Linux in the system keyring or,
   if there is none, in a file only your user can read. For review and translation the
-  component sends the chosen provider: the transcribed text or the text message to translate, the
+  component sends the chosen provider: the transcribed text or the text message to translate (also
+  the one you are typing, while you type it, in chats with a language set and translation of what you
+  write turned on), the
   language, the names and terms you entered in the settings and, only if you turn on the "context"
   option, the last text messages of the chat. The provider processes that data under your account
   and its own terms; the developer never sees it. With Ollama or LM Studio the text stays on your

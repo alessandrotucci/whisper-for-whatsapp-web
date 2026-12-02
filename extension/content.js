@@ -5,7 +5,12 @@
 // lo stato della trascrizione (pulsante, in coda, in corso, testo, errore).
 // Sotto i messaggi scritti in arrivo in un'altra lingua (data-wwt-text="1") un riquadro
 // .wwt-trbox offre o mostra la traduzione. La lingua la riconosce il browser: i messaggi
-// nella lingua dell'utente non vanno mai all'IA.
+// nella lingua dell'utente non vanno mai all'IA, come quelli senza lettere fuori dai link.
+//
+// Ogni chat può avere una lingua (etichetta 🌐 nell'intestazione): Whisper trascrive i vocali
+// in quella lingua e i messaggi scritti in arrivo si traducono da quella lingua. Se è diversa
+// da quella dell'utente, una barra sopra la casella di scrittura mostra la traduzione del
+// testo in corso, e Invio manda la traduzione al posto dell'originale.
 (() => {
   'use strict';
   if (window.__wwtContentLoaded) return;
@@ -85,8 +90,65 @@
       else w.reject(new Error(d.error));
     } else if (d.__wwt === 'evt' && d.type === 'newVoice') {
       send({ cmd: 'autoEnqueue', key: d.key, fromMe: d.fromMe, chat: d.chat });
+    } else if (d.__wwt === 'evt' && d.type === 'chat') {
+      setCurrentChat(d.id || '');
+    } else if (d.__wwt === 'evt' && d.type === 'sentText') {
+      onSentText(d.key, d.chat);
     }
   });
+
+  // ---------- lingua delle chat ----------
+
+  // id chat -> {lang, typing}; typing false spegne la traduzione mentre si scrive.
+  let chatLangs = {};
+  let currentChat = '';
+  const baseLang = (code) => String(code || '').split('-')[0].toLowerCase();
+  const chatOfKey = (key) => String(key || '').split('_')[1] || '';
+  const chatLangOf = (chat) => (chatLangs[chat] && chatLangs[chat].lang) || '';
+
+  chrome.storage.local.get('chatLangs').then((s) => {
+    chatLangs = s.chatLangs || {};
+    schedule();
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.chatLangs) return;
+    const before = chatLangs;
+    chatLangs = changes.chatLangs.newValue || {};
+    const langIn = (map, c) => (map[c] && map[c].lang) || '';
+    const changed = new Set([...Object.keys(before), ...Object.keys(chatLangs)].filter((c) => langIn(before, c) !== langIn(chatLangs, c)));
+    if (changed.size) forgetTextStates(changed);
+    composerReset();
+    schedule();
+  });
+
+  function saveChatLang(chat, value) {
+    if (!chat) return;
+    const next = { ...chatLangs };
+    if (value && value.lang) next[chat] = value;
+    else delete next[chat];
+    chrome.storage.local.set({ chatLangs: next });
+  }
+
+  function setCurrentChat(id) {
+    if (id === currentChat) return;
+    currentChat = id;
+    closeChatPanel();
+    composerReset();
+    schedule();
+  }
+
+  // Gli stati dei messaggi scritti delle chat con la lingua cambiata si ricalcolano, tranne
+  // quelli tradotti o scelti a mano.
+  function forgetTextStates(chats) {
+    for (const [key, st] of trStates) {
+      if (!chats.has(chatOfKey(key)) || st.manual || st.state === 'done' || st.state === 'running') continue;
+      trStates.delete(key);
+      trSeen.delete(key);
+    }
+  }
+
+  // Vero se, tolti i link, il testo ha almeno una lettera.
+  const hasWords = (text) => /\p{L}/u.test(String(text || '').replace(/(?:https?:\/\/|www\.)\S+/gi, ''));
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.cmd === 'fetchAudio') {
@@ -130,7 +192,9 @@
       asked.clear();
       trStates.clear();
       trSeen.clear();
-      document.querySelectorAll('.wwt-box').forEach((b) => b.remove());
+      origStates.clear();
+      origAsked.clear();
+      document.querySelectorAll('.wwt-box:not(.wwt-compbar)').forEach((b) => b.remove());
       return false;
     }
     return false;
@@ -303,7 +367,7 @@
     // La lingua di Whisper è un menu: un'altra scelta trascrive di nuovo con quella lingua.
     const whisperLang = st.language;
     if (whisperLang) {
-      head.append(langSelect('wwt-lang', t('lang_menu_voice'), [[whisperLang, langName(whisperLang)]], whisperLang,
+      head.append(langSelect('wwt-lang', t('lang_menu_voice'), [[whisperLang, langLabel(whisperLang, key)]], whisperLang,
         (v) => requestTranscription(key, true, v), t('lang_voice_title')));
     }
     const rest = [fmtDuration(st.duration)];
@@ -387,7 +451,7 @@
 
   function renderBox(box, key) {
     const st = states.get(key) || { state: 'none' };
-    const sig = JSON.stringify(st) + '|' + viewChoice.get(key) + '|' + reviewState(st);
+    const sig = JSON.stringify(st) + '|' + viewChoice.get(key) + '|' + reviewState(st) + '|' + chatLangOf(chatOfKey(key));
     if (box.__wwtSig === sig) return;
     box.__wwtSig = sig;
     box.replaceChildren();
@@ -526,6 +590,25 @@
     return send({ cmd: 'detectLanguage', text });
   }
 
+  // Lingua da cui tradurre un messaggio in arrivo, o null se non va tradotto; skip: nessuna
+  // lettera fuori dai link, niente riquadro e niente 🌐. Con la lingua della chat il messaggio
+  // si considera in quella lingua, salvo che il browser lo riconosca con sicurezza nella
+  // lingua dell'utente; se la lingua della chat è quella dell'utente non si traduce.
+  async function incomingLanguage(key, text, cfg) {
+    if (!hasWords(text)) return { skip: true };
+    const target = baseLang(cfg.target);
+    const chatLang = chatLangOf(chatOfKey(key));
+    const res = await detect(text);
+    if (chatLang) {
+      if (chatLang === target) return null;
+      const top = res && res.languages && res.languages[0];
+      if (res && res.isReliable && top && baseLang(top.language) === target) return null;
+      return { language: chatLang };
+    }
+    const lang = foreignLanguage(res, cfg.target);
+    return lang ? { language: lang } : null;
+  }
+
   function foreignLanguage(res, target) {
     const top = res && res.languages && res.languages[0];
     if (!top || !top.language || top.language === 'und') return null;
@@ -545,6 +628,13 @@
     }
   }
 
+  const capitalized = (s) => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
+
+  // Nome della lingua di un messaggio, con "(chat)" se coincide con la lingua della sua chat.
+  function langLabel(code, key) {
+    return code && baseLang(code) === chatLangOf(chatOfKey(key)) ? t('lang_from_chat', langName(code)) : langName(code);
+  }
+
   const textEls = () => document.querySelectorAll('#main [data-wwt-text="1"][data-wwt-key]');
 
   // Messaggi scritti nuovi nel DOM: traduzioni salvate, poi lingua dei rimanenti; quelli
@@ -557,7 +647,7 @@
       const els = [...textEls()];
       const cfg = els.length ? await trConfig() : trCfg;
       if (!cfg || !cfg.active) {
-        document.querySelectorAll('.wwt-trbox').forEach((b) => b.remove());
+        document.querySelectorAll('.wwt-trbox:not(.wwt-compbar):not(.wwt-origbox)').forEach((b) => b.remove());
         return;
       }
       const fresh = els.filter((el) => !trSeen.has(el.getAttribute('data-wwt-key')));
@@ -576,8 +666,11 @@
           const isNew = new Map(fresh.map((el) => [el.getAttribute('data-wwt-key'), el.getAttribute('data-wwt-new') === '1']));
           const toSend = [];
           for (const { key, text } of texts) {
-            const lang = foreignLanguage(await detect(text), cfg.target);
-            if (!lang) {
+            const found = await incomingLanguage(key, text, cfg);
+            const lang = found && found.language;
+            if (found && found.skip) {
+              trStates.set(key, { state: 'skip' });
+            } else if (!lang) {
               trStates.set(key, { state: 'same' });
             } else if (cfg.mode === 'auto' && isNew.get(key)) {
               trStates.set(key, { state: 'running', language: lang, text });
@@ -606,6 +699,11 @@
       box = null;
     }
     const chip = msgEl.querySelector(':scope .wwt-chipwrap');
+    if (st && st.state === 'skip') {
+      if (box) box.remove();
+      if (chip) chip.remove();
+      return;
+    }
     if (st && st.state === 'same') {
       if (box) box.remove();
       placeTrChip(msgEl, key);
@@ -662,7 +760,7 @@
     const target = (trCfg && trCfg.target) || 'it';
     const lang = st.language || '';
     const first = [];
-    if (lang && lang !== target) first.push([lang, langName(lang)]);
+    if (lang && lang !== target) first.push([lang, langLabel(lang, key)]);
     first.push([target, t('lang_no_translate', langName(target))]);
     return langSelect('wwt-lang', t('lang_menu_text'), first, lang || target, (v) => chooseLanguage(key, v), t('lang_text_title'));
   }
@@ -686,7 +784,7 @@
 
   function renderTr(box, key) {
     const st = trStates.get(key);
-    const sig = JSON.stringify(st) + '|' + (trCfg && trCfg.provider);
+    const sig = JSON.stringify(st) + '|' + (trCfg && trCfg.provider) + '|' + chatLangOf(chatOfKey(key));
     if (box.__wwtSig === sig) return;
     box.__wwtSig = sig;
     box.replaceChildren();
@@ -743,9 +841,10 @@
         trStates.set(key, saved[key].translation ? saved[key] : { state: 'same' });
         continue;
       }
-      const lang = foreignLanguage(await detect(text), cfg.target);
+      const found = await incomingLanguage(key, text, cfg);
+      const lang = found && found.language;
       if (!lang) {
-        trStates.set(key, { state: 'same' });
+        trStates.set(key, { state: found && found.skip ? 'skip' : 'same' });
         continue;
       }
       trStates.set(key, { state: 'running', language: lang, text });
@@ -756,6 +855,587 @@
     return toSend.length;
   }
 
+  // ---------- etichetta e pannello della lingua della chat ----------
+
+  let chipEl = null;
+  let panelEl = null;
+  let chatAsking = false;
+
+  function placeChatChip() {
+    const header = document.querySelector('#main header');
+    if (!header || !currentChat) {
+      if (chipEl) chipEl.remove();
+      return;
+    }
+    if (!chipEl) {
+      chipEl = el('button', 'wwt-chatlang');
+      chipEl.type = 'button';
+      for (const ev of ['mousedown', 'pointerdown']) chipEl.addEventListener(ev, (e) => e.stopPropagation());
+      chipEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (panelEl) closeChatPanel();
+        else openChatPanel();
+      });
+    }
+    const lang = chatLangOf(currentChat);
+    const label = '🌐 ' + (lang ? capitalized(langName(lang)) : t('chat_lang_auto')) + ' ▾';
+    if (chipEl.textContent !== label) chipEl.textContent = label;
+    chipEl.classList.toggle('wwt-auto', !lang);
+    chipEl.title = t('chat_lang_title');
+    const icons = header.lastElementChild;
+    if (icons && icons !== chipEl && chipEl.nextElementSibling !== icons) icons.before(chipEl);
+  }
+
+  function openChatPanel() {
+    closeChatPanel();
+    const chat = currentChat;
+    if (!chat || !chipEl || !chipEl.isConnected) return;
+    const cur = chatLangs[chat] || {};
+    const own = baseLang(trCfg && trCfg.target);
+    const panel = el('div', 'wwt-chatpanel');
+    const header = document.querySelector('#main header');
+    if (header) {
+      const cs = getComputedStyle(document.querySelector('#main') || header);
+      panel.style.color = cs.color;
+    }
+    panel.append(el('div', 'wwt-cp-title', t('chat_lang_menu')));
+    panel.append(langSelect('wwt-cp-select', t('chat_lang_menu'), [['', t('chat_lang_auto')]], cur.lang || '',
+      (v) => saveChatLang(chat, v ? { lang: v, typing: true } : null)));
+    if (cur.lang) {
+      const row = el('label', 'wwt-cp-check');
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.checked = cur.typing !== false && cur.lang !== own;
+      cb.disabled = cur.lang === own;
+      cb.addEventListener('change', () => saveChatLang(chat, { ...cur, typing: cb.checked }));
+      row.append(cb, el('span', null, t('chat_lang_typing', langName(cur.lang))));
+      panel.append(row);
+    }
+    panel.append(el('div', 'wwt-cp-hint', cur.lang ? t('chat_lang_hint', langName(cur.lang)) : t('chat_lang_hint_auto')));
+    for (const ev of ['mousedown', 'pointerdown', 'click', 'keydown']) panel.addEventListener(ev, (e) => {
+      if (ev === 'keydown' && e.key === 'Escape') closeChatPanel();
+      e.stopPropagation();
+    });
+    document.body.append(panel);
+    const r = chipEl.getBoundingClientRect();
+    panel.style.top = Math.round(r.bottom + 6) + 'px';
+    panel.style.left = Math.round(Math.max(8, Math.min(r.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - 8))) + 'px';
+    panelEl = panel;
+  }
+
+  function closeChatPanel() {
+    if (panelEl) panelEl.remove();
+    panelEl = null;
+  }
+
+  const onOutsideDown = (e) => {
+    if (panelEl && !panelEl.contains(e.target) && !(chipEl && chipEl.contains(e.target))) closeChatPanel();
+  };
+  document.addEventListener('mousedown', onOutsideDown, true);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.chatLangs && panelEl) openChatPanel();
+  });
+
+  // ---------- testo scritto prima di tradurlo, sotto i messaggi inviati ----------
+
+  const origStates = new Map(); // chiave -> {original, at}
+  const origAsked = new Set();
+  let expectSent = null; // {chat, original, at}: messaggio tradotto appena mandato
+
+  function onSentText(key, chat) {
+    const e = expectSent;
+    if (!e || e.chat !== chat || Date.now() - e.at > 20000) return;
+    expectSent = null;
+    const rec = { original: e.original, at: Date.now() };
+    origStates.set(key, rec);
+    origAsked.add(key);
+    chrome.storage.local.set({ ['o:' + key]: rec });
+    schedule();
+  }
+
+  function origScan() {
+    const els = [...document.querySelectorAll('#main [data-wwt-out-text="1"][data-wwt-key]')];
+    const ask = els.map((m) => m.getAttribute('data-wwt-key')).filter((k) => !origAsked.has(k));
+    if (ask.length) {
+      ask.forEach((k) => origAsked.add(k));
+      chrome.storage.local.get(ask.map((k) => 'o:' + k)).then((res) => {
+        let any = false;
+        for (const k of ask) {
+          if (res['o:' + k]) {
+            origStates.set(k, res['o:' + k]);
+            any = true;
+          }
+        }
+        if (any) schedule();
+      });
+    }
+    for (const msgEl of els) {
+      const key = msgEl.getAttribute('data-wwt-key');
+      const rec = origStates.get(key);
+      let box = msgEl.querySelector(':scope .wwt-origbox');
+      if (box && box.dataset.key !== key) {
+        box.remove();
+        box = null;
+      }
+      if (!rec) {
+        if (box) box.remove();
+        continue;
+      }
+      if (!box) {
+        box = el('div', 'wwt-box wwt-trbox wwt-origbox');
+        box.dataset.key = key;
+        box.dataset.state = 'done';
+        const head = el('div', 'wwt-head');
+        head.append(el('span', 'wwt-icon', '✎'), el('span', 'wwt-label', t('orig_label')));
+        // wwt-final-orig segna il testo che page.js aggiunge al testo copiato.
+        box.append(head, el('div', 'wwt-text wwt-final-orig', rec.original));
+      }
+      placeBox(msgEl, box);
+    }
+  }
+
+  // ---------- traduzione del messaggio in scrittura ----------
+  //
+  // Dopo COMPOSE_DEBOUNCE_MS senza tasti il testo della casella va all'IA, una richiesta per
+  // volta; le traduzioni restano in comp.cache per testo. Invio (o il pulsante di invio)
+  // riscrive la casella con la traduzione e la manda; se la traduzione del testo attuale non
+  // c'è ancora la aspetta fino a SEND_WAIT_MS, e senza traduzione non manda niente.
+  const COMPOSE_DEBOUNCE_MS = 700;
+  const SEND_WAIT_MS = 10000;
+  const MENTION_TOKEN = /⟦M(\d+)⟧/g;
+  const comp = {
+    timer: null, at: 0, inflight: null, again: false, cache: new Map(), off: false,
+    sending: null, read: null, bar: null, failedSend: false, lastShown: null, hostOld: false,
+  };
+  let bypass = false;
+
+  // Lingua della chat e lingua dell'utente se la traduzione mentre si scrive vale per la chat aperta.
+  function composerTarget() {
+    const c = chatLangs[currentChat];
+    if (!c || !c.lang || c.typing === false || !trCfg || !(trCfg.accounts > 0)) return null;
+    const own = baseLang(trCfg.target);
+    return c.lang === own ? null : { lang: c.lang, own };
+  }
+
+  // Vero se la chat aperta chiede la traduzione mentre si scrive: finché la configurazione
+  // dell'IA non è arrivata dal componente si considera di sì, così Invio non manda l'originale.
+  function composerWanted() {
+    const c = chatLangs[currentChat];
+    if (!c || !c.lang || c.typing === false || comp.hostOld) return false;
+    return trCfg ? !!composerTarget() : true;
+  }
+
+  async function composerTargetReady() {
+    if (!trCfg) await trConfig();
+    return composerTarget();
+  }
+
+  const composerOf = (node) => (node && node.closest ? node.closest('#main footer [contenteditable="true"]') : null);
+  const cacheKey = (lang, text) => lang + '\u0000' + text;
+  const translatable = (r) => !!(r && r.ok && r.text.trim() && hasWords(r.text.replace(MENTION_TOKEN, ' ')));
+  const nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
+
+  function composerReset() {
+    clearTimeout(comp.timer);
+    comp.timer = null;
+    stopSending();
+    comp.off = false;
+    comp.read = null;
+    comp.again = false;
+    comp.failedSend = false;
+    hideBar();
+  }
+
+  async function composerRead() {
+    try {
+      return await pageRequest('composerRead', {}, 5000);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function onComposerInput() {
+    comp.at = Date.now();
+    clearTimeout(comp.timer);
+    comp.timer = null;
+    if (!composerWanted()) {
+      hideBar();
+      return;
+    }
+    if (comp.bar) comp.bar.classList.add('wwt-stale');
+    comp.timer = setTimeout(composerRefresh, COMPOSE_DEBOUNCE_MS);
+  }
+
+  async function composerRefresh() {
+    comp.timer = null;
+    const target = await composerTargetReady();
+    if (!target) {
+      hideBar();
+      return;
+    }
+    const r = await composerRead();
+    comp.read = r;
+    if (!r || !r.ok || !r.text.trim()) {
+      comp.off = false;
+      hideBar();
+      return;
+    }
+    if (comp.off || !translatable(r)) {
+      hideBar();
+      return;
+    }
+    if (comp.hostOld) {
+      renderBar({ hostOld: true });
+      return;
+    }
+    const k = cacheKey(target.lang, r.text);
+    const hit = comp.cache.get(k);
+    if (hit) {
+      afterResult(k, hit, r);
+      return;
+    }
+    if (comp.inflight) {
+      comp.again = true;
+      renderBar({ busy: true });
+      return;
+    }
+    translateDraft(target, r, k);
+  }
+
+  async function translateDraft(target, r, k) {
+    comp.inflight = k;
+    renderBar({ busy: true });
+    let entry;
+    const plain = r.text.replace(MENTION_TOKEN, ' ');
+    const det = await detect(plain);
+    const top = det && det.languages && det.languages[0];
+    if (det && det.isReliable && top && baseLang(top.language) === target.lang) {
+      entry = { same: true };
+    } else {
+      const res = await send({ cmd: 'trOut', text: r.text, target: target.lang, source: target.own });
+      if (res && res.ok) entry = res.translation ? { translation: res.translation, provider: res.provider } : { same: true };
+      else entry = { error: true, hostOld: !!(res && res.hostOld), errors: (res && res.errors) || [{ code: 'host' }] };
+    }
+    comp.inflight = null;
+    if (entry.hostOld) comp.hostOld = true;
+    comp.cache.set(k, entry);
+    if (comp.cache.size > 50) comp.cache.delete(comp.cache.keys().next().value);
+    if (comp.timer) return;
+    if (comp.again) {
+      comp.again = false;
+      comp.timer = setTimeout(composerRefresh, Math.max(0, COMPOSE_DEBOUNCE_MS - (Date.now() - comp.at)));
+      return;
+    }
+    composerRefresh();
+  }
+
+  function afterResult(k, entry, r) {
+    const s = comp.sending;
+    if (s && s.k === k) {
+      stopSending();
+      if (entry.error) {
+        comp.failedSend = true;
+        renderBar({ entry, r });
+      } else if (entry.same) {
+        sendNow();
+      } else {
+        sendTranslated(entry, r);
+      }
+      return;
+    }
+    if (entry.same) {
+      hideBar();
+      return;
+    }
+    renderBar({ entry, r });
+  }
+
+  async function composerSend(original) {
+    if (original) {
+      sendNow();
+      return;
+    }
+    // L'invio è in attesa da subito: Esc e gli altri tasti restano alla barra anche mentre
+    // si leggono configurazione e casella.
+    stopSending();
+    const token = { k: null, timer: setTimeout(sendTimedOut, SEND_WAIT_MS) };
+    comp.sending = token;
+    const target = await composerTargetReady();
+    const r = await composerRead();
+    if (comp.sending !== token) return;
+    if (!target || comp.off || comp.hostOld || !translatable(r)) {
+      sendNow();
+      return;
+    }
+    comp.read = r;
+    const k = cacheKey(target.lang, r.text);
+    let hit = comp.cache.get(k);
+    if (hit && hit.error) {
+      comp.cache.delete(k);
+      hit = null;
+    }
+    if (hit && hit.same) {
+      sendNow();
+      return;
+    }
+    if (hit) {
+      sendTranslated(hit, r);
+      return;
+    }
+    clearTimeout(comp.timer);
+    comp.timer = null;
+    comp.failedSend = false;
+    token.k = k;
+    renderBar({ busy: true });
+    if (comp.inflight) comp.again = true;
+    else translateDraft(target, r, k);
+  }
+
+  function stopSending() {
+    if (comp.sending) clearTimeout(comp.sending.timer);
+    comp.sending = null;
+  }
+
+  function sendTimedOut() {
+    if (!comp.sending) return;
+    stopSending();
+    comp.failedSend = true;
+    renderBar({ entry: { error: true, errors: [{ code: 'timeout' }] }, r: comp.read });
+  }
+
+  function cancelSend() {
+    stopSending();
+    composerRefresh();
+  }
+
+  function retryDraft() {
+    const target = composerTarget();
+    if (target && comp.read && comp.read.ok) comp.cache.delete(cacheKey(target.lang, comp.read.text));
+    comp.failedSend = false;
+    composerRefresh();
+  }
+
+  // Ogni segnaposto ⟦1⟧…⟦n⟧ compare una sola volta, e nessun altro.
+  function mentionsKept(text, n) {
+    const seen = new Map();
+    for (const m of String(text).matchAll(MENTION_TOKEN)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+    if (seen.size !== n) return false;
+    for (let i = 1; i <= n; i++) if (seen.get(String(i)) !== 1) return false;
+    return true;
+  }
+
+  async function sendTranslated(entry, r) {
+    stopSending();
+    comp.sending = { k: null, timer: null };
+    if (!mentionsKept(entry.translation, (r.mentions || []).length)) {
+      stopSending();
+      comp.failedSend = true;
+      renderBar({ entry: { error: true, errors: [{ code: 'mentions' }] }, r });
+      return;
+    }
+    try {
+      await pageRequest('composerWrite', { text: entry.translation }, 5000);
+    } catch (_) {
+      stopSending();
+      comp.failedSend = true;
+      renderBar({ entry: { error: true, errors: [{ code: 'composer' }] }, r });
+      return;
+    }
+    expectSent = { chat: currentChat, original: r.plain, at: Date.now() };
+    await nextFrame();
+    sendNow();
+  }
+
+  // Pulsante di invio: l'icona si chiama "...send..." nel titolo dell'SVG o in data-icon.
+  function sendButton() {
+    for (const b of document.querySelectorAll('#main footer button, #main footer [role="button"]')) {
+      const title = b.querySelector('svg title');
+      const icon = b.querySelector('[data-icon]');
+      const name = (title && title.textContent) || (icon && icon.getAttribute('data-icon')) || '';
+      if (/(^|-)send(-|$)/.test(name)) return b;
+    }
+    return null;
+  }
+
+  // Invio con il pulsante di WhatsApp, o con un Invio simulato nella casella se il pulsante manca.
+  function sendNow() {
+    const b = sendButton();
+    bypass = true;
+    try {
+      if (b) {
+        b.click();
+      } else {
+        const ed = document.querySelector('#main footer [contenteditable="true"]');
+        if (ed) ed.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+      }
+    } finally {
+      bypass = false;
+    }
+    stopSending();
+    comp.off = false;
+    comp.failedSend = false;
+    hideBar();
+  }
+
+  function hideBar() {
+    if (comp.bar) comp.bar.remove();
+    comp.bar = null;
+    comp.lastShown = null;
+  }
+
+  function compErrText(code) {
+    if (code === 'mentions') return t('comp_err_mentions');
+    if (code === 'composer') return t('comp_err_composer');
+    if (code === 'host') return t('err_host_no_reply');
+    return aiErrText(code);
+  }
+
+  // Testo della traduzione con i segnaposto ⟦n⟧ mostrati come le menzioni della casella.
+  function appendWithMentions(div, text, names) {
+    let last = 0;
+    for (const m of String(text).matchAll(MENTION_TOKEN)) {
+      if (m.index > last) div.append(text.slice(last, m.index));
+      div.append(el('span', 'wwt-men', names[Number(m[1]) - 1] || '@'));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) div.append(text.slice(last));
+  }
+
+  // Primo sfondo non trasparente risalendo da node: la barra lo riprende, così il tema
+  // chiaro o scuro di WhatsApp vale anche per lei e la chat non si vede attraverso.
+  function solidBackground(node) {
+    for (let n = node; n && n.nodeType === 1; n = n.parentElement) {
+      const bg = getComputedStyle(n).backgroundColor;
+      const m = /rgba?\(([^)]+)\)/.exec(bg);
+      const alpha = m ? m[1].split(',').map(Number)[3] : 1;
+      if (m && (alpha === undefined || alpha > 0.9)) return bg;
+    }
+    return '';
+  }
+
+  function renderBar(view) {
+    const footer = document.querySelector('#main footer');
+    const target = composerTarget();
+    if (!footer || !target) {
+      hideBar();
+      return;
+    }
+    let bar = comp.bar;
+    if (!bar) {
+      bar = el('div', 'wwt-box wwt-trbox wwt-compbar');
+      for (const ev of ['mousedown', 'pointerdown', 'click', 'keydown']) bar.addEventListener(ev, (e) => e.stopPropagation());
+      comp.bar = bar;
+    }
+    if (footer.firstElementChild !== bar) footer.prepend(bar);
+    bar.style.backgroundColor = solidBackground(document.querySelector('#main footer [contenteditable="true"]') || footer);
+    bar.replaceChildren();
+    bar.classList.remove('wwt-stale');
+    const head = el('div', 'wwt-head');
+    head.append(el('span', 'wwt-icon', '🌐'));
+    const actions = el('span', 'wwt-actions');
+    const off = () => button('✕', t('comp_off_title'), () => {
+      comp.off = true;
+      hideBar();
+    });
+    const name = capitalized(langName(target.lang));
+    if (view.hostOld) {
+      head.append(el('span', 'wwt-label', name));
+      actions.append(off());
+      head.append(actions);
+      bar.append(head, el('div', 'wwt-note', '⚠ ' + t('comp_host_old')));
+      return;
+    }
+    const sending = !!comp.sending;
+    const entry = view.entry || null;
+    if (sending || view.busy) head.append(el('span', 'wwt-spinner'));
+    let label = name;
+    if (sending) label = t('comp_waiting');
+    else if (view.busy) label = name + ' · ' + t('comp_translating');
+    else if (entry && entry.provider) label = name + ' · ' + entry.provider;
+    head.append(el('span', 'wwt-label', label));
+    if (sending) actions.append(button(t('box_cancel'), null, cancelSend));
+    if (entry && entry.error) actions.append(button(t('box_retry'), null, retryDraft));
+    actions.append(button(t('comp_original'), t('comp_original_title'), () => sendNow()));
+    if (!sending) actions.append(off());
+    head.append(actions);
+    bar.append(head);
+    if (entry && entry.error) {
+      const why = (entry.errors || []).map((e) => (e.name ? e.name + ': ' : '') + compErrText(e.code)).join('; ');
+      bar.append(el('div', 'wwt-note', '⚠ ' + t('tr_failed', why || t('ai_err_http')) + (comp.failedSend ? ' ' + t('comp_not_sent') : '')));
+      return;
+    }
+    if (entry && entry.translation) comp.lastShown = { translation: entry.translation, mentions: (view.r && view.r.mentions) || [] };
+    const shown = comp.lastShown;
+    if (shown) {
+      const body = el('div', 'wwt-text wwt-comp-text');
+      appendWithMentions(body, shown.translation, shown.mentions);
+      if (view.busy || sending) body.classList.add('wwt-faded');
+      bar.append(body);
+    }
+  }
+
+  function composerTick() {
+    if (!currentChat && !chatAsking) {
+      chatAsking = true;
+      pageRequest('activeChat', {}, 5000)
+        .then((info) => setCurrentChat((info && info.id) || ''))
+        .catch(() => {})
+        .finally(() => { chatAsking = false; });
+    }
+    if (chatLangOf(currentChat)) trConfig();
+    const footer = document.querySelector('#main footer');
+    if (comp.bar) {
+      if (!footer || !composerTarget()) hideBar();
+      else if (footer.firstElementChild !== comp.bar) footer.prepend(comp.bar);
+    }
+  }
+
+  const onComposerInputEvent = (e) => {
+    if (alive() && composerOf(e.target)) onComposerInput();
+  };
+  const onComposerKeyDown = (e) => {
+    if (bypass || !alive()) return;
+    const ed = composerOf(e.target);
+    if (!ed) return;
+    if (comp.sending) {
+      if (e.key === 'Escape') cancelSend();
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.metaKey || e.isComposing) return;
+    if (!composerWanted()) return;
+    // Con l'elenco delle menzioni o delle emoji aperto Invio sceglie una voce.
+    if (ed.getAttribute('aria-activedescendant') || ed.getAttribute('aria-expanded') === 'true') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    composerSend(e.ctrlKey);
+  };
+  const onSendClick = (e) => {
+    if (bypass || !alive()) return;
+    const b = sendButton();
+    if (!b || !(e.target instanceof Node) || !b.contains(e.target)) return;
+    if (!comp.sending && !composerWanted()) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!comp.sending) composerSend(false);
+  };
+  // Lexical inserisce il testo intercettando beforeinput, quindi input non sempre arriva:
+  // ogni evento che può cambiare il testo riavvia l'attesa.
+  const COMPOSER_EVENTS = ['beforeinput', 'input', 'keyup', 'paste', 'cut', 'drop'];
+  for (const ev of COMPOSER_EVENTS) window.addEventListener(ev, onComposerInputEvent, true);
+  window.addEventListener('keydown', onComposerKeyDown, true);
+  window.addEventListener('click', onSendClick, true);
+  stoppers.push(
+    () => COMPOSER_EVENTS.forEach((ev) => window.removeEventListener(ev, onComposerInputEvent, true)),
+    () => window.removeEventListener('keydown', onComposerKeyDown, true),
+    () => window.removeEventListener('click', onSendClick, true),
+    () => document.removeEventListener('mousedown', onOutsideDown, true),
+  );
+
   let scheduled = false;
   function schedule() {
     if (scheduled) return;
@@ -764,6 +1444,9 @@
       scheduled = false;
       if (!alive()) return;
       try { scan(); } catch (_) { /* il prossimo giro riprova */ }
+      try { placeChatChip(); } catch (_) { /* il prossimo giro riprova */ }
+      try { origScan(); } catch (_) { /* il prossimo giro riprova */ }
+      try { composerTick(); } catch (_) { /* il prossimo giro riprova */ }
       textScan();
     }, 150);
   }

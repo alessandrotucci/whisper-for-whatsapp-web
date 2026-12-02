@@ -938,6 +938,57 @@
   "tr_failed": {
     "message": "Traduzione non riuscita: $1."
   },
+  "lang_from_chat": {
+    "message": "$1 (chat)"
+  },
+  "chat_lang_auto": {
+    "message": "Lingua automatica"
+  },
+  "chat_lang_title": {
+    "message": "Lingua di questa chat: vocali e messaggi in arrivo si leggono in questa lingua"
+  },
+  "chat_lang_menu": {
+    "message": "Lingua di questa chat"
+  },
+  "chat_lang_typing": {
+    "message": "Traduci in $1 quello che scrivo"
+  },
+  "chat_lang_hint": {
+    "message": "I vocali si trascrivono in $1 e i messaggi scritti si traducono da questa lingua. Sul singolo messaggio puoi sempre scegliere un'altra lingua. «Lingua automatica» torna al riconoscimento da solo."
+  },
+  "chat_lang_hint_auto": {
+    "message": "La lingua di vocali e messaggi si riconosce da sola. Scegli una lingua se in questa chat si scrive sempre in quella: anche i messaggi brevi verranno tradotti e potrai tradurre quello che scrivi."
+  },
+  "comp_translating": {
+    "message": "traduco…"
+  },
+  "comp_waiting": {
+    "message": "Invio appena pronta la traduzione…"
+  },
+  "comp_original": {
+    "message": "Invia l'originale"
+  },
+  "comp_original_title": {
+    "message": "Invia il testo così com'è (Ctrl+Invio)"
+  },
+  "comp_off_title": {
+    "message": "Non tradurre questo messaggio"
+  },
+  "comp_not_sent": {
+    "message": "Il messaggio non è stato inviato."
+  },
+  "comp_err_mentions": {
+    "message": "la traduzione ha perso o duplicato una menzione"
+  },
+  "comp_err_composer": {
+    "message": "non riesco a scrivere nella casella di WhatsApp"
+  },
+  "comp_host_old": {
+    "message": "Per tradurre mentre scrivi serve il componente locale 1.9.0 o successivo."
+  },
+  "orig_label": {
+    "message": "Scritto da te"
+  },
   "tr_copy_title": {
     "message": "Copia la traduzione"
   },

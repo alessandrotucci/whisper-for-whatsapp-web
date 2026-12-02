@@ -10,6 +10,8 @@
 // di Whisper resta in "text", quello rivisto e la traduzione stanno in review.
 // Traduzioni dei messaggi scritti: chiave "x:<id messaggio>", {translation, language, provider, at};
 // translation null vuol dire che il messaggio era già nella lingua dell'utente.
+// Testo scritto dall'utente prima di tradurlo, per i messaggi inviati tradotti: "o:<id messaggio>",
+// {original, at}. Lingua delle chat: "chatLangs", {<id chat>: {lang, typing}}.
 // Lavori aperti: chrome.storage.session, così sopravvivono al riavvio del service worker;
 // alla ripartenza tornano tutti in attesa dell'audio e si inviano di nuovo.
 
@@ -93,6 +95,17 @@ function insertToFetch(key, manual) {
 function hostBusy() {
   for (const j of jobs.values()) if (j.hostJobId) return true;
   return false;
+}
+
+// Id della chat di un messaggio: la seconda parte dell'id completo ("false_<chat>_<id>[_<partecipante>]").
+const chatOfKey = (key) => String(key || '').split('_')[1] || '';
+
+async function chatLangForKey(key) {
+  const chat = chatOfKey(key);
+  if (!chat) return null;
+  const s = await chrome.storage.local.get('chatLangs');
+  const c = (s.chatLangs || {})[chat];
+  return (c && c.lang) || null;
 }
 
 async function getCached(keys) {
@@ -356,6 +369,8 @@ async function enqueue(key, { tabId, manual, chat, force, language }) {
   } else {
     await chrome.storage.local.remove('t:' + key);
   }
+  // Lingua scelta sul vocale, altrimenti quella della chat.
+  language = language || (await chatLangForKey(key));
   const existing = jobs.get(key);
   if (existing) {
     // Una richiesta manuale porta in testa un vocale che aspetta ancora l'audio.
@@ -565,10 +580,11 @@ async function getAiConfig(force) {
       mode: s.text_mode || 'auto',
       target: s.target_lang || chrome.i18n.getUILanguage().split('-')[0],
       provider: r.accounts && r.accounts[0] ? r.accounts[0].name : null,
+      accounts: r.type === 'ai_status' ? r.accounts.length : 0,
       at: Date.now(),
     };
   } catch (e) {
-    aiConfig = { active: false, mode: 'auto', target: 'en', at: Date.now() };
+    aiConfig = { active: false, mode: 'auto', target: 'en', accounts: 0, at: Date.now() };
   }
   return aiConfig;
 }
@@ -637,6 +653,32 @@ async function trSend(batch) {
     scheduleIdleDisconnect();
   }
   broadcast({ cmd: 'trUpdate', updates });
+}
+
+// Traduzione del messaggio che l'utente sta scrivendo verso la lingua della chat (target);
+// source è la lingua dell'utente. translation null: il testo è già nella lingua della chat.
+// Un componente che non conosce il campo target traduce verso la lingua dell'utente: hostOld.
+async function translateOutgoing({ text, target, source }) {
+  const item = { id: 'out', text };
+  if (source) item.language = source;
+  try {
+    const r = await hostRequest(
+      { type: 'translate', items: [item], target, hint: settings.initialPrompt || null },
+      ['translate_result', 'ai_error'],
+      { timeoutMs: 60000 },
+    );
+    if (r.type === 'ai_error') {
+      return { ok: false, errors: (r.errors || [{ code: r.code }]).map((e) => ({ name: e.name, code: e.code })) };
+    }
+    if (String(r.target_lang || '').split('-')[0] !== String(target).split('-')[0]) return { ok: false, hostOld: true };
+    const it = (r.items || [])[0] || {};
+    if (it.failed) return { ok: false, errors: [{ name: r.provider, code: 'notr' }] };
+    return { ok: true, translation: it.translation || null, language: it.language || null, provider: r.provider };
+  } catch (e) {
+    return { ok: false, errors: [{ code: 'host', detail: e.message }] };
+  } finally {
+    scheduleIdleDisconnect();
+  }
 }
 
 // ---------- messaggi da content script, popup e opzioni ----------
@@ -769,7 +811,7 @@ const handlers = {
   },
   async clearCache() {
     const all = await chrome.storage.local.get(null);
-    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('t:') || k.startsWith('x:')));
+    await chrome.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('t:') || k.startsWith('x:') || k.startsWith('o:')));
     broadcast({ cmd: 'reset' });
     return true;
   },
@@ -805,6 +847,9 @@ const handlers = {
     const out = {};
     for (const k of keys) out[k] = saved[k] ? { state: 'done', ...saved[k] } : trPending.has(k) ? { state: 'running' } : null;
     return out;
+  },
+  trOut(msg) {
+    return translateOutgoing(msg);
   },
   trEnqueue({ items }) {
     trEnqueue(items || []);

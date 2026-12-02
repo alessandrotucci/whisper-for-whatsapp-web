@@ -938,6 +938,57 @@
   "tr_failed": {
     "message": "Translation failed: $1."
   },
+  "lang_from_chat": {
+    "message": "$1 (chat)"
+  },
+  "chat_lang_auto": {
+    "message": "Automatic language"
+  },
+  "chat_lang_title": {
+    "message": "Language of this chat: incoming voice and text messages are read in this language"
+  },
+  "chat_lang_menu": {
+    "message": "Language of this chat"
+  },
+  "chat_lang_typing": {
+    "message": "Translate what I write into $1"
+  },
+  "chat_lang_hint": {
+    "message": "Voice messages are transcribed in $1 and text messages are translated from this language. You can still pick another language on a single message. \"Automatic language\" goes back to automatic detection."
+  },
+  "chat_lang_hint_auto": {
+    "message": "The language of voice and text messages is detected automatically. Pick a language if this chat is always in that language: short messages get translated too, and you can translate what you write."
+  },
+  "comp_translating": {
+    "message": "translating…"
+  },
+  "comp_waiting": {
+    "message": "Sending as soon as the translation is ready…"
+  },
+  "comp_original": {
+    "message": "Send original"
+  },
+  "comp_original_title": {
+    "message": "Send the text as it is (Ctrl+Enter)"
+  },
+  "comp_off_title": {
+    "message": "Don't translate this message"
+  },
+  "comp_not_sent": {
+    "message": "The message was not sent."
+  },
+  "comp_err_mentions": {
+    "message": "the translation lost or duplicated a mention"
+  },
+  "comp_err_composer": {
+    "message": "cannot write into the WhatsApp message box"
+  },
+  "comp_host_old": {
+    "message": "Translating while you type needs local component 1.9.0 or later."
+  },
+  "orig_label": {
+    "message": "Written by you"
+  },
   "tr_copy_title": {
     "message": "Copy the translation"
   },
